@@ -25,6 +25,18 @@ const ORB = 62; // radius of the small globe beside a photo
 const MIN_PHOTO = 330;
 const LINE = 25;
 
+/** A picture travels further than the journal, so it never says the day, only the month. */
+function formatMonth(text, language) {
+    const date = parseDate(text);
+    return formatDate(date?.exact ? `${date.year}-${String(date.month).padStart(2, '0')}` : text, language);
+}
+
+/** Only the city and the country, without any address between them. */
+function publicName(name) {
+    const { city, region } = splitName(name);
+    return { city, region: region.split(', ').pop() };
+}
+
 function createPicture() {
     const canvas = document.createElement('canvas');
     canvas.width = WIDTH * SCALE;
@@ -127,11 +139,11 @@ const finish = async (canvas, details) => {
     return { blob, ...details };
 };
 
-/** One memory: its photo, a small globe with the place lit, and the first lines of the story. */
+/** One memory: its photo and a small globe with the place lit. The title and story only `withText`. */
 export async function drawMemory({ memory, photo, withText, takeSnapshot, t, language }) {
-    const { city, region } = splitName(memory.name);
-    const date = formatDate(memory.date, language);
-    const title = memory.title && memory.title !== memory.name ? memory.title : '';
+    const { city, region } = publicName(memory.name);
+    const date = formatMonth(memory.date, language);
+    const title = withText && memory.title && memory.title !== memory.name ? memory.title : '';
     const story = withText ? toPlainText(memory.description) : '';
     const brand = t('app.title');
     const [image] = await Promise.all([
@@ -258,7 +270,7 @@ export async function drawFootprints({ title, locations, withPhotos, showYears, 
             context.font = nameFont;
             write(context, fitText(context, splitName(location.name).city, width), x, top + height + 20, { font: nameFont });
             context.font = dateFont;
-            write(context, fitText(context, formatDate(location.date, language), width), x, top + height + 37, { font: dateFont, color: SOFT });
+            write(context, fitText(context, formatMonth(location.date, language), width), x, top + height + 37, { font: dateFont, color: SOFT });
         });
     } else {
         const font = `400 14px ${SANS}`;
