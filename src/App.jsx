@@ -1,6 +1,6 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Eye, EyeOff, Search, Share2, SlidersHorizontal } from 'lucide-react';
-import BackupReminder from './components/BackupReminder';
+import BackupReminder, { SyncReminder } from './components/BackupReminder';
 import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
 import PhotoDrop from './components/PhotoDrop';
@@ -19,6 +19,7 @@ import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { localizeSample } from './data/travelData';
 import { storage } from './storage';
+import { getStatus, subscribe, syncNow } from './storage/account';
 import { getBackupStatus, needsBackup } from './storage/backupStatus';
 import { dateValue, parseDate, sortByDate, splitName, withName } from './utils/locations';
 import { loadCities, localizeName } from './utils/placeNames';
@@ -30,6 +31,8 @@ const loadLocationForm = () => import('./components/LocationForm');
 const LocationForm = lazy(loadLocationForm);
 const loadPhotoImport = () => import('./components/PhotoImport');
 const PhotoImport = lazy(loadPhotoImport);
+
+const RESYNC_AFTER = 5 * 60 * 1000; // ms; how old the last look at the online copy may get
 
 const HINT_KEY = 'app-hint-seen';
 const PLAY_STEP = 5500; // ms at each stop, including the flight there
@@ -73,22 +76,36 @@ function MainApp() {
   const earthRef = useRef(null);
 
   const { t, language } = useLanguage();
-  const { tags } = useTags();
+  const { tags, loadTags } = useTags();
   const { globeSettings } = useGlobeSettings();
 
-  useEffect(() => {
-    storage.getLocations()
-      .then(data => {
-        const loaded = data.map(withName);
-        setLocations(loaded);
-        setArrival(sortByDate(loaded.filter(location => !location.wish && dateValue(location) !== null)).at(-1) ?? null);
-        setBackupStatus(getBackupStatus());
-      })
-      .catch(error => {
-        console.error('Failed to load locations:', error);
-        setLoadFailed(true);
-      })
-      .finally(() => setIsLoaded(true));
+  const { mode, sync } = useSyncExternalStore(subscribe, getStatus);
+  const [loadedMode, setLoadedMode] = useState(null); // whose memories are on screen
+  const canEdit = isLoaded && mode === loadedMode && mode !== 'visitor';
+
+  const saveCount = useRef(0);
+  const isOpening = useRef(true);
+  const loadLocations = useCallback(async () => {
+    const forMode = getStatus().mode;
+    try {
+      let data;
+      let savesBefore;
+      do { // again if something was saved meanwhile, or that would be missing on screen
+        savesBefore = saveCount.current;
+        data = await storage.getLocations();
+      } while (savesBefore !== saveCount.current);
+      const loaded = data.map(withName);
+      setLocations(loaded);
+      if (isOpening.current) setArrival(sortByDate(loaded.filter(location => !location.wish && dateValue(location) !== null)).at(-1) ?? null);
+      isOpening.current = false;
+      setBackupStatus(getBackupStatus());
+      setLoadFailed(false);
+    } catch (error) {
+      console.error('Failed to load locations:', error);
+      setLoadFailed(true);
+    }
+    setLoadedMode(forMode);
+    setIsLoaded(true);
   }, []);
 
   // The first touch takes over: no more turning by itself, and the hint has done its job
@@ -104,6 +121,37 @@ function MainApp() {
     return () => events.forEach(name => window.removeEventListener(name, takeOver, { capture: true }));
   }, [arrival, showHint]);
   const endArrival = useCallback(() => setArrival(null), []);
+
+  useEffect(() => {
+    if (!mode) return;
+    let isCurrent = true;
+    const load = async () => {
+      await Promise.all([loadLocations(), loadTags()]);
+      if (!isCurrent || mode !== 'owner') return;
+      const { downloaded } = await syncNow();
+      if (isCurrent && downloaded) await Promise.all([loadLocations(), loadTags()]);
+    };
+    load();
+    return () => { isCurrent = false; };
+  }, [mode, loadLocations, loadTags]);
+
+  // Picks up changes from other devices, and retries what could not be sent
+  useEffect(() => {
+    if (mode !== 'owner') return;
+    const resync = async () => {
+      const last = getStatus().sync;
+      if (document.hidden || last?.state === 'busy') return;
+      if (last?.state === 'done' && Date.now() - last.at < RESYNC_AFTER) return;
+      const { downloaded } = await syncNow();
+      if (downloaded) await Promise.all([loadLocations(), loadTags()]);
+    };
+    window.addEventListener('online', resync);
+    document.addEventListener('visibilitychange', resync);
+    return () => {
+      window.removeEventListener('online', resync);
+      document.removeEventListener('visibilitychange', resync);
+    };
+  }, [mode, loadLocations, loadTags]);
 
   useEffect(() => {
     // Fetched ahead: once a newer version is online, this page could no longer get it
@@ -270,8 +318,12 @@ function MainApp() {
   const updateLocations = async newLocations => {
     const { success } = await storage.saveLocations(newLocations);
     if (success) {
+      saveCount.current++;
       setLocations(newLocations);
       setBackupStatus(getBackupStatus());
+      if (mode === 'owner') {
+        syncNow().then(({ downloaded }) => downloaded && Promise.all([loadLocations(), loadTags()]));
+      }
     }
     return success;
   };
@@ -407,7 +459,7 @@ function MainApp() {
         <header className="app-header">
           <h1>{t('app.title')}</h1>
           {count > 0 && <p>{summary}</p>}
-          {isLoaded && !loadFailed && (
+          {canEdit && !loadFailed && (
             <button type="button" className="app-wishes" onClick={() => showWish(null)}>
               {wishes.length ? t(wishes.length === 1 ? 'wishes.one' : 'wishes.count', { count: wishes.length }) : t('wishes.start')}
             </button>
@@ -416,9 +468,10 @@ function MainApp() {
         </header>
       )}
 
-      {!window.electronAPI && !isImmersive && !hasPanel && !journey && needsBackup(backupStatus) && (
+      {!window.electronAPI && !isImmersive && !hasPanel && !journey && mode === 'local' && needsBackup(backupStatus) && (
         <BackupReminder status={backupStatus} onChange={() => setBackupStatus(getBackupStatus())} />
       )}
+      {!isImmersive && !hasPanel && !journey && mode === 'owner' && sync?.state === 'failed' && <SyncReminder onRetry={syncNow} />}
 
       {showHint && count > 0 && !isImmersive && !hasPanel && !preview && <p className="app-hint">{t('app.hint')}</p>}
 
@@ -479,12 +532,12 @@ function MainApp() {
             onPreview={showPreview}
             openTrip={openTrip?.name}
             onOpenTrip={name => { showTrip(name); setIsFromSearch(false); }}
-            onNewTrip={() => { select(null); setOpenDialog('newTrip'); }}
-            onImport={() => openImport([])}
+            onNewTrip={canEdit ? () => { select(null); setOpenDialog('newTrip'); } : null}
+            onImport={canEdit ? () => openImport([]) : null}
             isPlaying={journey !== null}
             onPlay={playJourney}
             onStop={() => setJourney(null)}
-            onAdd={() => setOpenDialog('form')}
+            onAdd={canEdit ? () => setOpenDialog('form') : null}
           />
         </div>
       )}
@@ -496,6 +549,7 @@ function MainApp() {
         onSelect={selectNext}
         onOpenTrip={showTrip}
         onClose={goBack}
+        canEdit={canEdit}
         onEdit={() => {
           setJourney(null); // stay on this stop while editing
           setOpenDialog('edit');
@@ -514,7 +568,7 @@ function MainApp() {
           lastOpenedId={lastStopId}
           onOpenStop={selectNext}
           onPlay={playJourney}
-          onEdit={() => setOpenDialog('editTrip')}
+          onEdit={canEdit ? () => setOpenDialog('editTrip') : null}
           onClose={goBack}
         />
       )}
@@ -565,7 +619,7 @@ function MainApp() {
           />
         )}
       </Suspense>
-      {isLoaded && !loadFailed && !isEditing && <PhotoDrop onDrop={openImport} />}
+      {canEdit && !loadFailed && !isEditing && <PhotoDrop onDrop={openImport} />}
       {(openDialog === 'newTrip' || (openDialog === 'editTrip' && openTrip)) && (
         <TripForm
           trip={openDialog === 'editTrip' ? openTrip : null}
