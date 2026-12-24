@@ -9,15 +9,16 @@ import Timeline from './components/Timeline';
 import { FontSizeProvider } from './contexts/FontSizeContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
-import { travelData } from './data/travelData';
+import { storage } from './storage';
 import { parseDate, sortByDate, withName } from './utils/locations';
 import './App.css';
 
 const PLAY_STEP = 5500; // ms at each stop, including the flight there
 
 function MainApp() {
-  // The desktop app loads its saved file below; the browser starts from the sample data
-  const [locations, setLocations] = useState(() => (window.electronAPI ? [] : travelData));
+  const [locations, setLocations] = useState([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [activeTag, setActiveTag] = useState(null);
   const [isRotating, setIsRotating] = useState(true);
@@ -29,7 +30,13 @@ function MainApp() {
   const { tags } = useTags();
 
   useEffect(() => {
-    window.electronAPI?.getLocations().then(data => setLocations(data.map(withName)));
+    storage.getLocations()
+      .then(data => setLocations(data.map(withName)))
+      .catch(error => {
+        console.error('Failed to load locations:', error);
+        setLoadFailed(true);
+      })
+      .finally(() => setIsLoaded(true));
   }, []);
 
   // Only offer tags that are in use, so a filter never leads to an empty globe
@@ -42,6 +49,9 @@ function MainApp() {
     () => sortByDate(currentTag ? locations.filter(location => location.tags?.includes(currentTag)) : locations),
     [locations, currentTag]
   );
+
+  // The globe attaches its 3D objects to whatever it is given, and those cannot be saved
+  const markers = useMemo(() => visibleLocations.map(location => ({ ...location })), [visibleLocations]);
 
   const selectedIndex = visibleLocations.findIndex(location => location.id === selectedId);
   const selected = visibleLocations[selectedIndex] || null;
@@ -71,20 +81,22 @@ function MainApp() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [openDialog, deselect]);
 
-  const updateLocations = newLocations => {
-    setLocations(newLocations);
-    window.electronAPI?.saveLocations(newLocations);
+  // Show a change only once it is stored, so nothing on screen can vanish on reload
+  const updateLocations = async newLocations => {
+    const { success } = await storage.saveLocations(newLocations);
+    if (success) setLocations(newLocations);
+    return success;
   };
 
-  const handleAddLocation = location => {
-    updateLocations([...locations, location]);
+  const handleAddLocation = async location => {
+    if (!await updateLocations([...locations, location])) throw new Error(t('locationForm.saveFailed'));
     setActiveTag(null); // the new place may not carry the current tag
     select(location);
   };
 
-  const handleDeleteLocation = id => {
-    updateLocations(locations.filter(location => location.id !== id));
-    deselect();
+  const handleDeleteLocation = async id => {
+    if (await updateLocations(locations.filter(location => location.id !== id))) deselect();
+    else window.alert(t('locationDetails.deleteFailed'));
   };
 
   const playJourney = () => {
@@ -126,7 +138,7 @@ function MainApp() {
   return (
     <div className={className}>
       <Earth
-        markers={visibleLocations}
+        markers={markers}
         arcs={routeArcs}
         onMarkerClick={select}
         autoRotate={isRotating && !selected}
@@ -138,6 +150,7 @@ function MainApp() {
         <header className="app-header">
           <h1>{t('app.title')}{t('app.titleHighlight')}</h1>
           {count > 0 && <p>{summary}</p>}
+          {loadFailed && <p role="alert">{t('app.loadFailed')}</p>}
         </header>
       )}
 
@@ -164,7 +177,7 @@ function MainApp() {
         )}
       </div>
 
-      {!isImmersive && (
+      {!isImmersive && isLoaded && (
         <Timeline
           locations={visibleLocations}
           tags={usedTags}
