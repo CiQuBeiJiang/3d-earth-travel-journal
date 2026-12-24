@@ -1,4 +1,4 @@
-# 3D Earth Travel Log 🌍
+# 寰迹 Huanji 🌍
 
 A stunning, interactive 3D WebGL globe application built with React and Three.js to track, visualize, and present your travel memories in a highly immersive way.
 
@@ -7,8 +7,8 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 ## ✨ Features
 
 - **Interactive 3D Globe**: Rendered using `react-globe.gl` and `three.js`. Day and night share one planet: 8K satellite surface, relief shading, ocean glint, drifting clouds, city lights past the terminator, and a scattering-style atmosphere (custom shaders in `src/components/earth/`).
-- **Space Backdrop**: The Milky Way, 5,000 catalogued stars and the Moon.
-- **Country Borders**: Faint border lines; point at a country (or tap it) to light it up and see its name. Disputed borders are dashed.
+- **Space Backdrop**: The Milky Way, 5,000 catalogued stars, and a Moon that circles the Earth.
+- **Country Borders**: Faint border lines; point at a country (or tap it) to light it up and see its name. Countries with memories keep a gold tint. Disputed borders are dashed. Line width, and the globe's direction and speed, can be changed in Settings.
 - **Memory Management (CMS)**: 
   - Add new travel logs dynamically.
   - Automatically fetches coordinates via the Nominatim OpenStreetMap API.

@@ -5,11 +5,13 @@ import { createSky } from './earth/createSky';
 import { createMarkers } from './earth/createMarkers';
 import { createBorders } from './earth/createBorders';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useGlobeSettings } from '../contexts/GlobeSettingsContext';
 import { useTags } from '../contexts/TagContext';
 
 const MARKER_ALTITUDE = 0.005;
 const NO_MARKERS = [];
 const arcColor = () => 'rgba(255, 194, 122, 0.95)';
+const ROTATION_SPEED = { stop: 0, slow: 0.3, medium: 0.7, fast: 1.8 };
 const PHONE_WIDTH = 768;
 const HALF_FOV = 25 * Math.PI / 180;
 
@@ -26,7 +28,7 @@ function globeShift(layout, { width, height }) {
     return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
 }
 
-export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = true, focusedLocation = null, layout = 'home' }) {
+export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesChange, autoRotate = true, focusedLocation = null, layout = 'home' }) {
     const globeRef = useRef();
     const containerRef = useRef(null);
     const shiftRef = useRef(null);
@@ -36,6 +38,7 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
     // Latest props for marker events, so the marker elements never need rebuilding for them
     const latest = useRef({});
     const { language } = useLanguage();
+    const { globeSettings: { direction, speed, borders: borderStyle } } = useGlobeSettings();
     const { tags } = useTags();
     const [dimensions, setDimensions] = useState({
         width: window.innerWidth,
@@ -61,7 +64,6 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
             const controls = globeRef.current.controls();
             if (controls) {
                 controls.autoRotate = true;
-                controls.autoRotateSpeed = 0.7;
                 controls.enableDamping = true;
                 controls.dampingFactor = 0.05;
             }
@@ -82,6 +84,11 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
             }
         }
     }, [autoRotate]);
+
+    // A positive speed moves the surface to the right, the way the Earth really turns
+    useEffect(() => {
+        globeRef.current.controls().autoRotateSpeed = ROTATION_SPEED[speed] * (direction === 'right' ? 1 : -1);
+    }, [direction, speed]);
 
     // Fly to the opened place, or back out to the whole globe
     const isMounted = useRef(false);
@@ -107,7 +114,7 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         globe.scene().add(instance.group);
         instance.load(globe.renderer());
 
-        const sky = createSky({ sunInView: SUN_IN_VIEW });
+        const sky = createSky({ sunInView: SUN_IN_VIEW, earthRadius: globe.getGlobeRadius() });
         globe.scene().add(sky.group);
         sky.load(globe.renderer());
         setEarth(instance);
@@ -115,10 +122,11 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         const borders = createBorders({
             radius: globe.getGlobeRadius(),
             container: containerRef.current,
-            highlight: instance.highlight
+            highlight: instance.highlight,
+            visitedMap: instance.visitedMap
         });
         globe.scene().add(borders.group);
-        borders.load().catch(error => console.error('Failed to load borders:', error));
+        borders.load();
         setBorderLayer(borders);
 
         const markerLights = createMarkers({
@@ -161,6 +169,17 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
     useEffect(() => {
         borderLayer?.setLanguage(language);
     }, [borderLayer, language]);
+
+    useEffect(() => {
+        borderLayer?.setStyle(borderStyle);
+    }, [borderLayer, borderStyle]);
+
+    // Light up the countries that have memories
+    useEffect(() => {
+        let isCurrent = true;
+        borderLayer?.setVisited(markers).then(count => { if (isCurrent) onCountriesChange(count); });
+        return () => { isCurrent = false; };
+    }, [borderLayer, markers, onCountriesChange]);
 
     useEffect(() => {
         markerLayer?.setFocused(focusedLocation?.id ?? null);

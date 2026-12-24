@@ -1,12 +1,50 @@
 import React, { useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFontSize } from '../contexts/FontSizeContext';
+import { GLOBE_OPTIONS, useGlobeSettings } from '../contexts/GlobeSettingsContext';
 import { X, Download, Upload, Keyboard } from 'lucide-react';
 import { storage } from '../storage';
+
+function OptionRow({ label, options, value, onChange }) {
+    return (
+        <div role="group" aria-label={label} style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '8px', color: 'var(--text-secondary)' }}>{label}</div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+                {options.map(([option, text]) => {
+                    const isActive = option === value;
+                    return (
+                        <button
+                            key={option}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() => onChange(option)}
+                            style={{
+                                flex: 1,
+                                padding: '10px 4px',
+                                background: isActive ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
+                                color: isActive ? 'var(--on-accent)' : 'var(--text-primary)',
+                                border: '1px solid',
+                                borderColor: isActive ? 'var(--accent-color)' : 'var(--glass-border)',
+                                borderRadius: '8px',
+                                font: 'inherit',
+                                fontSize: '0.9em',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            {text}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
 
 export default function SettingsPanel({ onClose, onShowShortcuts }) {
     const { language, setLanguage, t } = useLanguage();
     const { fontSize, setFontSize } = useFontSize();
+    const { globeSettings, updateGlobeSetting } = useGlobeSettings();
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -83,75 +121,27 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                     </button>
                 </div>
 
-                {/* Language Settings */}
-                <div style={{ marginBottom: '24px' }}>
-                    <label style={{ display: 'block', marginBottom: '12px', color: 'var(--text-secondary)' }}>
-                        {t('settings.language')}
-                    </label>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            onClick={() => setLanguage('en')}
-                            style={{
-                                flex: 1,
-                                padding: '10px',
-                                background: language === 'en' ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                color: language === 'en' ? 'var(--on-accent)' : 'var(--text-primary)',
-                                border: '1px solid',
-                                borderColor: language === 'en' ? 'var(--accent-color)' : 'var(--glass-border)',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s'
-                            }}
-                        >
-                            English
-                        </button>
-                        <button
-                            onClick={() => setLanguage('zh')}
-                            style={{
-                                flex: 1,
-                                padding: '10px',
-                                background: language === 'zh' ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                color: language === 'zh' ? 'var(--on-accent)' : 'var(--text-primary)',
-                                border: '1px solid',
-                                borderColor: language === 'zh' ? 'var(--accent-color)' : 'var(--glass-border)',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s'
-                            }}
-                        >
-                            中文
-                        </button>
-                    </div>
-                </div>
-
-                {/* Font Size Settings */}
-                <div style={{ marginBottom: '24px' }}>
-                    <label style={{ display: 'block', marginBottom: '12px', color: 'var(--text-secondary)' }}>
-                        {t('settings.fontSize.title')}
-                    </label>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        {['small', 'medium', 'large'].map(size => (
-                            <button
-                                key={size}
-                                onClick={() => setFontSize(size)}
-                                style={{
-                                    flex: 1,
-                                    padding: '10px',
-                                    background: fontSize === size ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                    color: fontSize === size ? 'var(--on-accent)' : 'var(--text-primary)',
-                                    border: '1px solid',
-                                    borderColor: fontSize === size ? 'var(--accent-color)' : 'var(--glass-border)',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s',
-                                    fontSize: size === 'small' ? '0.8rem' : size === 'medium' ? '1rem' : '1.2rem'
-                                }}
-                            >
-                                {t(`settings.fontSize.${size}`)}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <OptionRow
+                    label={t('settings.language')}
+                    options={[['en', 'English'], ['zh', '中文']]}
+                    value={language}
+                    onChange={setLanguage}
+                />
+                {Object.entries(GLOBE_OPTIONS).map(([key, values]) => (
+                    <OptionRow
+                        key={key}
+                        label={t(`settings.${key}.title`)}
+                        options={values.map(value => [value, t(`settings.${key}.${value}`)])}
+                        value={globeSettings[key]}
+                        onChange={value => updateGlobeSetting(key, value)}
+                    />
+                ))}
+                <OptionRow
+                    label={t('settings.fontSize.title')}
+                    options={['small', 'medium', 'large'].map(size => [size, t(`settings.fontSize.${size}`)])}
+                    value={fontSize}
+                    onChange={setFontSize}
+                />
 
                 <button
                     onClick={onShowShortcuts}
