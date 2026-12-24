@@ -7,7 +7,8 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 ## ✨ Features
 
 - **Interactive 3D Globe**: Rendered using `react-globe.gl` and `three.js`. Day and night share one planet: 8K satellite surface, relief shading, ocean glint, drifting clouds, city lights past the terminator, and a scattering-style atmosphere (custom shaders in `src/components/earth/`).
-- **Space Backdrop**: The Milky Way, 5,000 catalogued stars, and a Moon that circles the Earth.
+- **Space Backdrop**: The Milky Way, 5,000 catalogued stars, and a Moon that circles the Earth. A satellite and a space station orbit overhead, meteors streak past, and a UFO drops by now and then.
+- **Landmarks**: Open a place and its landmark rises out of the globe: the Eiffel Tower, Tokyo Tower, the Empire State Building, or a giant panda in Chengdu. Anywhere else gets a flag in the colour of its tag. Models are matched by coordinates; add more in `src/components/earth/landmarkModels.js`.
 - **Country Borders**: Faint border lines; point at a country (or tap it) to light it up and see its name. Countries with memories keep a gold tint. Disputed borders are dashed. Line width, and the globe's direction and speed, can be changed in Settings.
 - **Memory Management (CMS)**: 
   - Add new travel logs dynamically.
