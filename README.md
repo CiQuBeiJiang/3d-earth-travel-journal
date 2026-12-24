@@ -89,6 +89,7 @@ The Earth textures are derived from:
 - Polar regions and city lights: NASA Blue Marble and Black Marble.
 - Milky Way: [render by Kevinmloch](https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png) from Gaia EDR3 (ESA/Gaia/DPAC), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized and re-encoded as JPEG.
 - Country borders: [Natural Earth](https://www.naturalearthdata.com/) 5.1.1, 1:50m, public domain. Shows de facto control by default. Country names come from the browser's own CLDR data.
+- City names in Chinese and English: Natural Earth 5.1.1 populated places, 1:10m, public domain.
 - Moon: NASA Scientific Visualization Studio, CGI Moon Kit (LROC).
 - Stars: Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren).
 - Clouds: cloud map from the [three-globe](https://github.com/vasturiano/three-globe) examples.

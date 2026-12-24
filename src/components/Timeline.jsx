@@ -1,49 +1,68 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Play, Plus, Square } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { dateValue, formatDate, splitName, tagLabel } from '../utils/locations';
 import './Timeline.css';
 
-const MIN_GAP = 14; // px between two lights
-const MIN_YEAR_GAP = 56; // px between two year labels
-const UNDATED_SHARE = 0.16; // end of the line, for places without a date
+const MIN_PLACE_WIDTH = 36; // px along the line each place takes, more if its name is wider
+const MAX_PLACE_WIDTH = 120;
+const YEAR_WIDTH = 120;
+const EMPTY_YEAR_WIDTH = 64; // years without a trip only need room for their label
+const DRAG_START = 4; // px before a press becomes a drag
 
 const nameWidth = name => [...name].reduce((sum, char) => sum + (char.charCodeAt(0) > 255 ? 15 : 8), 0);
+const placeWidth = name => Math.max(MIN_PLACE_WIDTH, Math.min(MAX_PLACE_WIDTH, nameWidth(name) + 14));
 
-/** Place lights along the line by date, nudged apart so each one can be clicked. */
-function layoutTimeline(locations, width) {
-    if (!width || !locations.length) return { points: [], years: [], undatedAt: null };
+/**
+ * Place lights along the line by date. Each year is wide enough for its places, so the
+ * line grows past `available` (and scrolls) instead of squeezing them together.
+ */
+function layoutTimeline(locations, available) {
+    if (!available || !locations.length) return { points: [], years: [], undatedAt: null, width: available };
 
-    const values = locations.map(dateValue);
-    const dated = values.filter(value => value !== null);
-    const hasUndated = dated.length < values.length;
-    const datedWidth = !dated.length ? 0 : width * (hasUndated ? 1 - UNDATED_SHARE : 1);
-
-    const firstYear = Math.floor(Math.min(...dated));
-    const span = Math.floor(Math.max(...dated)) + 1 - firstYear;
-    const undatedStep = (width - datedWidth) / (values.length - dated.length + 1);
-    let undatedCount = 0;
-    const x = values.map(value => (value === null
-        ? datedWidth + undatedStep * ++undatedCount
-        : ((value - firstYear) / span) * datedWidth));
-
-    const gap = Math.min(MIN_GAP, width / locations.length);
-    for (let i = 1; i < x.length; i++) x[i] = Math.max(x[i], x[i - 1] + gap);
-    let limit = width - gap / 2;
-    for (let i = x.length - 1; i >= 0; i--, limit -= gap) x[i] = Math.min(x[i], limit);
-
-    const years = [];
+    // Sorted by date with undated places last, so each section is a run of places
+    const places = locations.map(location => {
+        const name = splitName(location.name).city;
+        return { location, name, value: dateValue(location), width: placeWidth(name) };
+    });
+    const sum = list => list.reduce((total, { width }) => total + width, 0);
+    const dated = places.filter(({ value }) => value !== null);
+    const undated = places.slice(dated.length);
+    const sections = [];
     if (dated.length) {
-        const every = Math.max(1, Math.ceil(MIN_YEAR_GAP / (datedWidth / span)));
-        for (let i = 0; i < span; i += every) {
-            years.push({ year: firstYear + i, x: (i / span) * datedWidth });
+        for (let year = Math.floor(dated[0].value); year <= Math.floor(dated[dated.length - 1].value); year++) {
+            const own = dated.filter(({ value }) => Math.floor(value) === year);
+            sections.push({ year, own, width: own.length ? Math.max(YEAR_WIDTH, sum(own)) : EMPTY_YEAR_WIDTH });
         }
     }
-    return {
-        points: locations.map((location, i) => ({ location, name: splitName(location.name).city, x: x[i] })),
-        years,
-        undatedAt: hasUndated ? datedWidth : null
-    };
+    if (undated.length) sections.push({ year: null, own: undated, width: Math.max(YEAR_WIDTH, sum(undated)) });
+
+    const needed = sum(sections);
+    const scale = Math.max(1, available / needed);
+    const points = [];
+    const years = [];
+    let undatedAt = null;
+    let start = 0;
+    sections.forEach(({ year, own, width }) => {
+        const end = start + width * scale;
+        if (year === null) undatedAt = start;
+        else years.push({ year, x: start });
+
+        const x = own.map(({ value }, i) => start + (year === null ? (i + 0.5) / own.length : value - year) * (end - start));
+        let edge = start;
+        own.forEach((place, i) => {
+            x[i] = Math.max(x[i], edge + place.width / 2);
+            edge = x[i] + place.width / 2;
+        });
+        edge = end;
+        for (let i = own.length - 1; i >= 0; i--) {
+            x[i] = Math.min(x[i], edge - own[i].width / 2);
+            edge = x[i] - own[i].width / 2;
+        }
+        own.forEach(({ location, name }, i) => points.push({ location, name, x: x[i] }));
+        start = end;
+    });
+    return { points, years, undatedAt, width: needed * scale };
 }
 
 /** Names that fit without touching each other, most important first. */
@@ -71,17 +90,88 @@ export default function Timeline({
 }) {
     const { t, language } = useLanguage();
     const lineRef = useRef(null);
-    const [width, setWidth] = useState(0);
+    const drag = useRef(null);
+    const [available, setAvailable] = useState(0);
+    const [hidden, setHidden] = useState({ before: false, after: false }); // more to scroll to
     const [hoveredId, setHoveredId] = useState(null);
 
     useLayoutEffect(() => {
-        const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+        const observer = new ResizeObserver(([entry]) => setAvailable(entry.contentRect.width));
         observer.observe(lineRef.current);
         return () => observer.disconnect();
     }, []);
 
-    const { points, years, undatedAt } = useMemo(() => layoutTimeline(locations, width), [locations, width]);
+    const { points, years, undatedAt, width } = useMemo(
+        () => layoutTimeline(locations, available),
+        [locations, available]
+    );
     const names = visibleNames(points, width, [hoveredId, selectedId]);
+    const canScroll = width > available + 1;
+
+    const updateHidden = useCallback(() => {
+        const { scrollLeft, clientWidth, scrollWidth } = lineRef.current;
+        const before = scrollLeft > 1;
+        const after = scrollLeft + clientWidth < scrollWidth - 1;
+        setHidden(previous => (previous.before === before && previous.after === after ? previous : { before, after }));
+    }, []);
+    useLayoutEffect(updateHidden, [updateHidden, width, available]);
+
+    // Start at the latest trips
+    const isReady = points.length > 0;
+    useLayoutEffect(() => {
+        if (isReady) lineRef.current.scrollLeft = lineRef.current.scrollWidth;
+    }, [isReady]);
+
+    // Keep the opened place in the middle, also while the line makes room for the details
+    const selectedX = points.find(({ location }) => location.id === selectedId)?.x;
+    useEffect(() => {
+        if (selectedX === undefined) return;
+        lineRef.current.scrollTo({ left: selectedX - available / 2, behavior: 'smooth' });
+    }, [selectedX, available]);
+
+    // A mouse wheel moves the line sideways (React's own wheel listener cannot stop the zoom)
+    useEffect(() => {
+        const line = lineRef.current;
+        const handleWheel = event => {
+            if (line.scrollWidth <= line.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+            event.preventDefault();
+            line.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+        };
+        line.addEventListener('wheel', handleWheel, { passive: false });
+        return () => line.removeEventListener('wheel', handleWheel);
+    }, []);
+
+    // Touch scrolls by itself; a mouse can drag the line
+    const handlePointerDown = event => {
+        if (event.pointerType !== 'mouse' || event.button !== 0 || !canScroll) return;
+        drag.current = { x: event.clientX, scrollLeft: lineRef.current.scrollLeft, moved: false };
+    };
+    const handlePointerMove = event => {
+        if (!drag.current) return;
+        if (!(event.buttons & 1)) {
+            drag.current = null; // released outside the line
+            return;
+        }
+        const distance = event.clientX - drag.current.x;
+        if (!drag.current.moved) {
+            if (Math.abs(distance) < DRAG_START) return;
+            drag.current.moved = true;
+            lineRef.current.setPointerCapture(event.pointerId);
+        }
+        lineRef.current.scrollLeft = drag.current.scrollLeft - distance;
+    };
+    // The click that ends a drag should not open a place
+    const handleClickCapture = event => {
+        if (drag.current?.moved) event.stopPropagation();
+        drag.current = null;
+    };
+
+    const lineClass = [
+        'timeline-line',
+        canScroll && 'can-scroll',
+        hidden.before && 'has-before',
+        hidden.after && 'has-after'
+    ].filter(Boolean).join(' ');
 
     return (
         <div className="timeline">
@@ -112,34 +202,43 @@ export default function Timeline({
                         {isPlaying ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
                     </button>
                 )}
-                <div className="timeline-line" ref={lineRef}>
-                    {locations.length === 0 && <p className="timeline-empty">{t('timeline.empty')}</p>}
-                    {years.map(({ year, x }) => (
-                        <span key={year} className="timeline-year" style={{ left: x }}>{year}</span>
-                    ))}
-                    {undatedAt !== null && (
-                        <span className="timeline-year" style={{ left: undatedAt }}>{t('timeline.undated')}</span>
-                    )}
-                    {points.map(({ location, name, x }) => (
-                        <button
-                            key={location.id}
-                            type="button"
-                            className={`timeline-point ${location.id === selectedId ? 'is-active' : ''}`}
-                            style={{ left: x }}
-                            aria-label={[location.name, formatDate(location.date, language)].filter(Boolean).join(', ')}
-                            aria-current={location.id === selectedId}
-                            onClick={() => onSelect(location)}
-                            onPointerEnter={() => setHoveredId(location.id)}
-                            onPointerLeave={() => setHoveredId(null)}
-                        >
-                            <span
-                                className={`timeline-name ${names.has(location.id) ? 'is-shown' : ''}`}
-                                style={{ marginLeft: names.get(location.id) }}
+                <div
+                    className={lineClass}
+                    ref={lineRef}
+                    onScroll={updateHidden}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onClickCapture={handleClickCapture}
+                >
+                    <div className="timeline-track" style={{ width: canScroll ? width : '100%' }}>
+                        {locations.length === 0 && <p className="timeline-empty">{t('timeline.empty')}</p>}
+                        {years.map(({ year, x }) => (
+                            <span key={year} className="timeline-year" style={{ left: x }}>{year}</span>
+                        ))}
+                        {undatedAt !== null && (
+                            <span className="timeline-year" style={{ left: undatedAt }}>{t('timeline.undated')}</span>
+                        )}
+                        {points.map(({ location, name, x }) => (
+                            <button
+                                key={location.id}
+                                type="button"
+                                className={`timeline-point ${location.id === selectedId ? 'is-active' : ''}`}
+                                style={{ left: x }}
+                                aria-label={[location.name, formatDate(location.date, language)].filter(Boolean).join(', ')}
+                                aria-current={location.id === selectedId}
+                                onClick={() => onSelect(location)}
+                                onPointerEnter={() => setHoveredId(location.id)}
+                                onPointerLeave={() => setHoveredId(null)}
                             >
-                                {name}
-                            </span>
-                        </button>
-                    ))}
+                                <span
+                                    className={`timeline-name ${names.has(location.id) ? 'is-shown' : ''}`}
+                                    style={{ marginLeft: names.get(location.id) }}
+                                >
+                                    {name}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
                 </div>
                 <button type="button" className="timeline-add" onClick={onAdd} aria-label={t('app.addMemory')}>
                     <Plus size={18} />
