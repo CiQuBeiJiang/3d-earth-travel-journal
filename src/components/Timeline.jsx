@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Images, Play, Plus, Route, Square } from 'lucide-react';
+import { Clapperboard, Images, Play, Plus, Route, Square } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { dateValue, formatDate, splitName, tagLabel } from '../utils/locations';
 import { groupTrips } from '../utils/trips';
@@ -107,7 +107,7 @@ function layoutTrips(points, width) {
 }
 
 export default function Timeline({
-    locations, tags, activeTag, onTagChange, selectedId, onSelect, onPreview, openTrip, onOpenTrip, onNewTrip, onImport, isPlaying, onPlay, onStop, onAdd
+    locations, tags, activeTag, onTagChange, selectedId, onSelect, onPreview, openTrip, onOpenTrip, onNewTrip, onImport, isPlaying, onPlay, onStop, onWatch, onAdd
 }) {
     const { t, language } = useLanguage();
     const lineRef = useRef(null);
@@ -211,6 +211,12 @@ export default function Timeline({
                         {tag ? tagLabel(tag, t) : t('timeline.all')}
                     </button>
                 ))}
+                {locations.length > 0 && (
+                    <button type="button" className="timeline-new-trip" onClick={onWatch}>
+                        <Clapperboard size={16} />
+                        {t('film.open')}
+                    </button>
+                )}
                 {onNewTrip && locations.length > 0 && (
                     <button type="button" className="timeline-new-trip" onClick={onNewTrip}>
                         <Route size={16} />

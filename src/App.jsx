@@ -10,6 +10,7 @@ import SettingsPanel from './components/SettingsPanel';
 import ShortcutsPanel from './components/ShortcutsPanel';
 import SharePanel from './components/share/SharePanel';
 import Timeline from './components/Timeline';
+import TripFilm from './components/TripFilm';
 import TripForm from './components/TripForm';
 import TripPanel from './components/TripPanel';
 import WishPanel from './components/WishPanel';
@@ -22,6 +23,7 @@ import { storage } from './storage';
 import { getStatus, subscribe, syncNow } from './storage/account';
 import { getBackupStatus, needsBackup } from './storage/backupStatus';
 import { dateValue, parseDate, sortByDate, splitName, withName } from './utils/locations';
+import { FLIGHT_TIME } from './utils/film';
 import { loadCities, localizeName } from './utils/placeNames';
 import { assignTrip, groupTrips, tripOf } from './utils/trips';
 import './App.css';
@@ -63,6 +65,7 @@ function MainApp() {
   const [importStops, setImportStops] = useState(null); // the places found in them, for the globe to show
   const [journey, setJourney] = useState(null); // { stops, index } while playing
   const [route, setRoute] = useState([]); // stops of the latest journey; its arcs fade out after the end
+  const [film, setFilm] = useState(null); // { title, stops, stop, isPaused } while a trip fills the screen
   const [openTripName, setOpenTripName] = useState(null);
   const [lastStopId, setLastStopId] = useState(null); // the stop just closed, to return to in the trip
 
@@ -295,7 +298,7 @@ function MainApp() {
   useEffect(() => {
     const handleKeyDown = event => {
       if (event.target.closest?.('input, textarea, select')) return;
-      if (openDialog) return; // dialogs handle their own keys
+      if (openDialog || film) return; // dialogs and the film handle their own keys
 
       if (event.key.toLowerCase() === 'h' && !event.altKey) {
         event.preventDefault();
@@ -312,7 +315,7 @@ function MainApp() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openDialog, goBack, openSearch, canSearch, isImmersive]);
+  }, [openDialog, film, goBack, openSearch, canSearch, isImmersive]);
 
   // Show a change only once it is stored, so nothing on screen can vanish on reload
   const updateLocations = async newLocations => {
@@ -407,6 +410,29 @@ function MainApp() {
     setSelectedId(visibleLocations[0].id);
   };
 
+  const watchFilm = () => {
+    setJourney(null);
+    setPreview(null);
+    setRoute(visibleLocations);
+    setFilm({ title: openTrip?.name ?? t('film.allPlaces'), stops: visibleLocations, stop: -1, isPaused: false });
+    // Not possible on iPhones, where the film fills the page instead
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  const setFilmStop = useCallback(stop => setFilm(current => current && { ...current, stop }), []);
+  const setFilmPaused = useCallback(isPaused => setFilm(current => current && { ...current, isPaused }), []);
+  const endFilm = useCallback(() => {
+    setFilm(null);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }, []);
+  // Escape leaves the full screen without telling the page about the key
+  const isFilming = film !== null;
+  useEffect(() => {
+    if (!isFilming) return;
+    const handleFullscreen = () => { if (!document.fullscreenElement) endFilm(); };
+    document.addEventListener('fullscreenchange', handleFullscreen);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreen);
+  }, [isFilming, endFilm]);
+
   // Each stop schedules the next one; clearing `journey` cancels it at once
   useEffect(() => {
     if (!journey) return;
@@ -431,10 +457,11 @@ function MainApp() {
   const summary = !from ? places : `${places}${t(from === to ? 'app.inYear' : 'app.yearRange', { from, to })}`;
 
   const isEditing = ['form', 'edit', 'visited', 'newTrip', 'editTrip', 'import'].includes(openDialog);
-  const showDetails = selected !== null && !isImmersive && !openDialog;
-  const showTripPanel = openTrip !== null && selected === null && !isImmersive && !openDialog;
+  const isBare = isImmersive || isFilming; // only the globe
+  const showDetails = selected !== null && !isBare && !openDialog;
+  const showTripPanel = openTrip !== null && selected === null && !isBare && !openDialog;
   const hasPanel = showDetails || showTripPanel || openDialog !== null;
-  const className = ['app-container', hasPanel && 'has-details', ['form', 'edit', 'visited', 'import'].includes(openDialog) && 'is-writing', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
+  const className = ['app-container', hasPanel && 'has-details', ['form', 'edit', 'visited', 'import'].includes(openDialog) && 'is-writing', isImmersive && 'is-immersive', isFilming && 'is-filming', film?.stops[film.stop] && 'is-at-stop'].filter(Boolean).join(' ');
 
   return (
     <div className={className}>
@@ -443,19 +470,21 @@ function MainApp() {
         markers={markers}
         wishes={lights}
         route={route}
-        journeyStop={journey?.index ?? null}
+        journeyStop={film?.stop ?? journey?.index ?? null}
+        flightTime={film ? FLIGHT_TIME : null}
+        isPaused={film?.isPaused}
         onMarkerClick={(location, anchor) => { if (!isEditing) pick(location, anchor); }}
         onMarkerHover={(location, anchor) => showPreview(isEditing ? null : location, anchor)}
         onCountriesChange={setCountryCount}
-        autoRotate={isRotating && !selected && !openTrip && !openWish && !draftPlace && !importStops && !preview && !arrival}
+        autoRotate={isRotating && !film && !selected && !openTrip && !openWish && !draftPlace && !importStops && !preview && !arrival}
         arrival={arrival}
         onArrived={endArrival}
-        focusedLocation={draftPlace ?? openWish ?? selected}
-        focusedTrip={importStops ?? openTrip?.stops}
-        layout={isImmersive ? 'full' : hasPanel ? 'details' : 'home'}
+        focusedLocation={film ? film.stops[film.stop] : draftPlace ?? openWish ?? selected}
+        focusedTrip={film?.stops ?? importStops ?? openTrip?.stops}
+        layout={film ? 'film' : isImmersive ? 'full' : hasPanel ? 'details' : 'home'}
       />
 
-      {!isImmersive && (
+      {!isBare && (
         <header className="app-header">
           <h1>{t('app.title')}</h1>
           {count > 0 && <p>{summary}</p>}
@@ -468,12 +497,12 @@ function MainApp() {
         </header>
       )}
 
-      {!window.electronAPI && !isImmersive && !hasPanel && !journey && mode === 'local' && needsBackup(backupStatus) && (
+      {!window.electronAPI && !isBare && !hasPanel && !journey && mode === 'local' && needsBackup(backupStatus) && (
         <BackupReminder status={backupStatus} onChange={() => setBackupStatus(getBackupStatus())} />
       )}
-      {!isImmersive && !hasPanel && !journey && mode === 'owner' && sync?.state === 'failed' && <SyncReminder onRetry={syncNow} />}
+      {!isBare && !hasPanel && !journey && mode === 'owner' && sync?.state === 'failed' && <SyncReminder onRetry={syncNow} />}
 
-      {showHint && count > 0 && !isImmersive && !hasPanel && !preview && <p className="app-hint">{t('app.hint')}</p>}
+      {showHint && count > 0 && !isBare && !hasPanel && !preview && <p className="app-hint">{t('app.hint')}</p>}
 
       <div className="app-actions">
         {!isImmersive && canSearch && (
@@ -520,7 +549,7 @@ function MainApp() {
         )}
       </div>
 
-      {!isImmersive && isLoaded && (
+      {!isBare && isLoaded && (
         <div className={isEditing ? 'is-paused' : undefined} inert={isEditing}>
           <Timeline
             locations={taggedLocations}
@@ -536,6 +565,7 @@ function MainApp() {
             onImport={canEdit ? () => openImport([]) : null}
             isPlaying={journey !== null}
             onPlay={playJourney}
+            onWatch={watchFilm}
             onStop={() => setJourney(null)}
             onAdd={canEdit ? () => setOpenDialog('form') : null}
           />
@@ -568,6 +598,7 @@ function MainApp() {
           lastOpenedId={lastStopId}
           onOpenStop={selectNext}
           onPlay={playJourney}
+          onWatch={watchFilm}
           onEdit={canEdit ? () => setOpenDialog('editTrip') : null}
           onClose={goBack}
         />
@@ -619,7 +650,7 @@ function MainApp() {
           />
         )}
       </Suspense>
-      {canEdit && !loadFailed && !isEditing && <PhotoDrop onDrop={openImport} />}
+      {canEdit && !loadFailed && !isEditing && !film && <PhotoDrop onDrop={openImport} />}
       {(openDialog === 'newTrip' || (openDialog === 'editTrip' && openTrip)) && (
         <TripForm
           trip={openDialog === 'editTrip' ? openTrip : null}
@@ -670,6 +701,16 @@ function MainApp() {
           locations={visibleLocations}
           takeSnapshot={options => earthRef.current.takeSnapshot(options)}
           onClose={() => setOpenDialog(null)}
+        />
+      )}
+      {film && (
+        <TripFilm
+          title={film.title}
+          stops={film.stops}
+          isPaused={film.isPaused}
+          onPausedChange={setFilmPaused}
+          onStopChange={setFilmStop}
+          onExit={endFilm}
         />
       )}
       {openDialog === 'shortcuts' && <ShortcutsPanel onClose={() => setOpenDialog('settings')} />}
