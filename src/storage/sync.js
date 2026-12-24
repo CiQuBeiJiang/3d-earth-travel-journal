@@ -94,7 +94,7 @@ async function download(remote, row, onlinePhotos) {
 
 /**
  * Resolves to { downloaded, memories, photos, skipped }; reload the memories when `downloaded` is not 0.
- * `memories` and `photos` count what is online afterwards, `skipped` the photos that cannot be.
+ * `memories` (without places to visit) and `photos` count what is online afterwards, `skipped` the photos that cannot be.
  * The first sync also moves up whatever this browser already holds.
  * Refuses to mix two people's journals: { otherAccount: true } when this browser
  * is in step with a different account. `onProgress(done, total)` counts photos.
@@ -144,5 +144,5 @@ export async function sync(remote, account, onProgress = () => {}) {
     if (!owner) await write(stores => stores.meta.put(account, 'account'));
 
     const all = [...(await localRows()).values()].filter(row => !row.deleted && row.id !== TAGS_ID);
-    return { downloaded: incoming.length, memories: all.length, photos: new Set(all.flatMap(photosIn)).size - skipped, skipped };
+    return { downloaded: incoming.length, memories: all.filter(row => !row.data.wish).length, photos: new Set(all.flatMap(photosIn)).size - skipped, skipped };
 }
