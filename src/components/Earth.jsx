@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import Globe from 'react-globe.gl';
+import * as THREE from 'three';
 import { createEarth, SUN_IN_VIEW } from './earth/createEarth';
 import { createSky } from './earth/createSky';
 import { createMarkers } from './earth/createMarkers';
@@ -18,6 +19,8 @@ const ROTATION_SPEED = { stop: 0, slow: 0.3, medium: 0.7, fast: 1.8 };
 const DAMPING = 0.05;
 const FLAG_COLOR = '#ffb45e';
 const ARRIVAL = { from: 55, turn: 2400, rest: 4000 }; // degrees away at first, then ms to turn and to stay
+const FILM_PUSH = { share: 0.08, time: 9000 }; // how much closer the camera creeps after a flight, and how fast (ms)
+const FILM_LATITUDE = 30;
 const PHONE_WIDTH = 768;
 const HALF_FOV = 25 * Math.PI / 180;
 
@@ -57,14 +60,38 @@ function tripView(stops, dimensions, [left, up]) {
     };
 }
 
+const toVector = ({ lat, lng }) => new THREE.Vector3().setFromSphericalCoords(1, (90 - lat) * Math.PI / 180, lng * Math.PI / 180);
+
+const easeInOut = progress => (progress < 0.5 ? 4 * progress ** 3 : 1 - (2 - 2 * progress) ** 3 / 2);
+
+/** A flight along the shortest way that rises between places far apart. Returns the view at 0 to 1. */
+function filmFlight(from, target) {
+    const to = { ...from, ...target };
+    const start = toVector(from);
+    const angle = start.angleTo(toVector(to));
+    const whole = new THREE.Quaternion().setFromUnitVectors(start, toVector(to));
+    const turn = new THREE.Quaternion();
+    const rise = Math.min(1.1, angle * 0.9);
+    return eased => {
+        const { phi, theta } = new THREE.Spherical().setFromVector3(start.clone().applyQuaternion(turn.identity().slerp(whole, eased)));
+        return {
+            lat: 90 - phi * 180 / Math.PI,
+            lng: theta * 180 / Math.PI,
+            altitude: from.altitude + (to.altitude - from.altitude) * eased + rise * Math.sin(Math.PI * eased)
+        };
+    };
+}
+
 /** How far to move the globe left and up, in pixels, so the interface does not cover it. */
 function globeShift(layout, { width, height }) {
     if (layout === 'full') return [0, 0];
+    // Beside the words, or above them on upright screens (TripFilm.css has the same place)
+    if (layout === 'film') return width > PHONE_WIDTH && width > height ? [-width * 0.16, 0] : [0, height * 0.13];
     if (layout === 'home') return [0, height * 0.055];
     return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
 }
 
-export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, arrival = null, onArrived, autoRotate = true, focusedLocation = null, focusedTrip = null, layout = 'home' }) {
+export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, arrival = null, onArrived, flightTime = null, isPaused = false, autoRotate = true, focusedLocation = null, focusedTrip = null, layout = 'home' }) {
     const globeRef = useRef();
     const containerRef = useRef(null);
     const shiftRef = useRef(null);
@@ -112,8 +139,8 @@ export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journe
     }, []);
 
     useEffect(() => {
-        latest.current = { autoRotate, onMarkerClick, onMarkerHover };
-    }, [autoRotate, onMarkerClick, onMarkerHover]);
+        latest.current = { autoRotate, isPaused, onMarkerClick, onMarkerHover };
+    }, [autoRotate, isPaused, onMarkerClick, onMarkerHover]);
 
     // Update auto-rotate when prop changes
     useEffect(() => {
@@ -135,10 +162,34 @@ export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journe
     useEffect(() => {
         let target = { altitude: homeAltitude(dimensions) };
         if (focusedLocation) target = placeView(focusedLocation, dimensions).pointOfView;
-        else if (focusedTrip) target = tripView(focusedTrip, dimensions, globeShift('details', dimensions));
-        globeRef.current.pointOfView(target, isMounted.current ? 1200 : 0);
-        isMounted.current = true;
-    }, [focusedLocation, focusedTrip, dimensions]);
+        else if (focusedTrip) target = tripView(focusedTrip, dimensions, globeShift(flightTime ? 'film' : 'details', dimensions));
+        // Places all around the Earth have their middle near a pole, which makes a poor picture
+        if (flightTime && !focusedLocation && target.altitude >= homeAltitude(dimensions)) target.lat = Math.max(-FILM_LATITUDE, Math.min(FILM_LATITUDE, target.lat));
+        if (!flightTime) {
+            globeRef.current.pointOfView(target, isMounted.current ? 1200 : 0);
+            isMounted.current = true;
+            return;
+        }
+
+        // In a film the flight is slow, can be paused, and never quite comes to rest
+        const time = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : flightTime;
+        const viewAt = filmFlight(globeRef.current.pointOfView(), target);
+        let last;
+        let elapsed = 0;
+        let frame;
+        const step = now => {
+            if (last !== undefined && !latest.current.isPaused) elapsed += Math.min(100, now - last);
+            last = now;
+            const flown = easeInOut(Math.min(1, elapsed / time));
+            shiftRef.current.flown = flown;
+            const view = viewAt(flown);
+            const closer = time > 1 ? FILM_PUSH.share * (1 - Math.exp(-Math.max(0, elapsed - time) / FILM_PUSH.time)) : 0;
+            globeRef.current.pointOfView({ ...view, altitude: view.altitude * (1 - closer) });
+            frame = requestAnimationFrame(step);
+        };
+        frame = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(frame);
+    }, [focusedLocation, focusedTrip, dimensions, flightTime]);
 
     // On opening, turn to the latest place and rest there. Clearing `arrival` stops it at once.
     useEffect(() => {
@@ -164,7 +215,7 @@ export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journe
         // Bring the opened place to the middle, slightly low to leave room for its landmark
         const drop = dimensions.width > PHONE_WIDTH ? 0.16 : 0.03;
         const lift = focusedLocation ? (placeView(focusedLocation, dimensions).lift + drop) * dimensions.height / 2 : 0;
-        shiftRef.current = { ...dimensions, target: [left, up - lift] };
+        shiftRef.current = { ...dimensions, target: [left, up - lift], from: layout === 'film' ? shiftRef.current.now : null, flown: 0 };
     }, [layout, dimensions, focusedLocation]);
 
     // Realistic surface, clouds and atmosphere. Built once.
@@ -225,10 +276,12 @@ export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journe
         scene.onBeforeRender = (_renderer, _scene, camera) => {
             const seconds = performance.now() / 1000;
 
-            const { width, height, target } = shiftRef.current;
+            const { width, height, target, from, flown } = shiftRef.current;
             const ease = 1 - Math.exp(-5 * (seconds - lastSeconds));
             lastSeconds = seconds;
-            shift.forEach((value, i) => { shift[i] = value + (target[i] - value) * ease; });
+            // In a film it moves together with the flight
+            shift.forEach((value, i) => { shift[i] = from ? from[i] + (target[i] - from[i]) * flown : value + (target[i] - value) * ease; });
+            shiftRef.current.now = [...shift];
             camera.setViewOffset(width, height, shift[0], shift[1], width, height);
 
             instance.update(camera, seconds);
