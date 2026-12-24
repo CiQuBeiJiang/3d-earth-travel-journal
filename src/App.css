@@ -40,6 +40,34 @@
   color: var(--text-secondary);
 }
 
+.app-wishes {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9em;
+  text-shadow: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.app-wishes:hover {
+  color: var(--text-primary);
+}
+
+/* The unlit ring that marks these places on the globe */
+.app-wishes::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--wish-light);
+  border-radius: 50%;
+}
+
 .app-actions {
   position: absolute;
   top: 24px;

@@ -7,7 +7,7 @@ import { blobToDataUrl, dataUrlToBlob, pickFiles, shrinkPhoto } from './photos';
  * Browser counterpart of the desktop app's electronAPI (see electron/preload.cjs).
  *
  * IndexedDB stores:
- *   locations  one record per memory; its own photos are listed as "photo:<id>"
+ *   locations  one record per memory, or per place still to visit (`wish: true`); its own photos are listed as "photo:<id>"
  *   photos     image blobs by id
  *   meta       "tags", "drafts", and "saved" once the user has changed anything
  *
@@ -199,7 +199,8 @@ const isLocation = item =>
     && (item.photos === undefined || (Array.isArray(item.photos) && item.photos.every(photo => typeof photo === 'string')));
 
 /**
- * Turns a backup file back into what the database holds. Throws when it is not a backup.
+ * Turns a backup file back into what the database holds, after `confirmReplace(memoryCount, wishCount)`
+ * agrees. Throws when it is not a backup.
  * `missingPhotos` counts photos a desktop backup only names by their path on that computer.
  */
 async function readBackup(file, confirmReplace) {
@@ -207,7 +208,8 @@ async function readBackup(file, confirmReplace) {
     if (!Array.isArray(backup?.locations) || !backup.locations.every(isLocation)) {
         throw new Error('Not a travel log backup');
     }
-    if (confirmReplace && !confirmReplace(backup.locations.length)) return null;
+    const wishCount = backup.locations.filter(location => location.wish).length;
+    if (confirmReplace && !confirmReplace(backup.locations.length - wishCount, wishCount)) return null;
 
     let missingPhotos = 0;
     const photos = new Map();
@@ -268,7 +270,7 @@ export async function exportData() {
     }
 }
 
-/** Replaces everything with a backup, after `confirmReplace(count)` agrees. */
+/** Replaces everything with a backup, after `confirmReplace(memoryCount, wishCount)` agrees. */
 export async function importData({ confirmReplace } = {}) {
     try {
         const [file] = await pickFiles({ accept: '.json,application/json' });

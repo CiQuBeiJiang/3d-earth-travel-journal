@@ -167,7 +167,7 @@ function PhotoArea({ photos, isPhone, onAdd, onRemove, onMakeCover }) {
     );
 }
 
-function WritingPanel({ location, trips, heading, draftKey, initial, isRestored, onClose, onStartOver, onSave, onPlaceChange }) {
+function WritingPanel({ location, trips, suggestedDate, heading, draftKey, initial, isRestored, onClose, onStartOver, onSave, onPlaceChange }) {
     const { t, language } = useLanguage();
     const { tags } = useTags();
     const isPhone = usePhone();
@@ -278,7 +278,7 @@ function WritingPanel({ location, trips, heading, draftKey, initial, isRestored,
         const date = infos.map(info => info.date).filter(Boolean).sort()[0];
         change(previous => ({
             photos: [...previous.photos, ...urls],
-            ...(date && !previous.date && { date, isFromPhotos: true })
+            ...(date && (!previous.date || previous.date === suggestedDate) && { date, isFromPhotos: true })
         }));
 
         const position = infos.find(info => info.lat !== undefined);
@@ -294,7 +294,7 @@ function WritingPanel({ location, trips, heading, draftKey, initial, isRestored,
                 .finally(() => setIsFinding(false));
         }
         return urls;
-    }, [change, language, t]);
+    }, [change, language, suggestedDate, t]);
 
     const choosePhotos = async () => addPhotos(await pickFiles({ accept: PHOTO_TYPES.join(','), multiple: true }));
 
@@ -430,7 +430,7 @@ function WritingPanel({ location, trips, heading, draftKey, initial, isRestored,
                         value={data.trip || ''}
                         onChange={trip => change({ trip })}
                         trips={trips}
-                        suggestion={[parseDate(data.date)?.year, splitName(place?.name).city].filter(Boolean).join(' ')}
+                        suggestion={[parseDate(data.date)?.year, place?.names?.[language] || splitName(place?.name).city].filter(Boolean).join(' ')}
                     />
                     <button type="button" className="form-small-button" onClick={() => setOpen(null)}>{t('locationForm.done')}</button>
                 </div>
@@ -510,9 +510,9 @@ function WritingPanel({ location, trips, heading, draftKey, initial, isRestored,
 
 /**
  * Writes a memory, or edits `location` when given one. An unfinished one is kept as a draft.
- * `trips` are the trip names in use.
+ * `trips` are the trip names in use. Photos may replace `suggestedDate`, nobody chose it.
  */
-export default function LocationForm({ location, trips = [], heading, onClose, onSave, onPlaceChange }) {
+export default function LocationForm({ location, trips = [], suggestedDate, heading, onClose, onSave, onPlaceChange }) {
     const { t } = useLanguage();
     const draftKey = location?.id ?? 'new';
     const [session, setSession] = useState(null); // { initial, isRestored, id }
@@ -543,6 +543,7 @@ export default function LocationForm({ location, trips = [], heading, onClose, o
             key={session.id}
             location={location}
             trips={trips}
+            suggestedDate={suggestedDate}
             heading={heading}
             draftKey={draftKey}
             initial={session.initial}

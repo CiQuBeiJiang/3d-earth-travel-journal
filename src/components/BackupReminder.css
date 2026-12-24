@@ -1,6 +1,6 @@
 .backup-reminder {
     position: absolute;
-    top: 104px;
+    top: 142px;
     left: 40px;
     z-index: 10;
     max-width: 230px;
@@ -37,7 +37,7 @@
 
 @media (max-width: 768px) {
     .backup-reminder {
-        top: 84px;
+        top: 122px;
         left: 20px;
     }
 }

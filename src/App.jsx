@@ -10,8 +10,9 @@ import SharePanel from './components/share/SharePanel';
 import Timeline from './components/Timeline';
 import TripForm from './components/TripForm';
 import TripPanel from './components/TripPanel';
+import WishPanel from './components/WishPanel';
 import { FontSizeProvider } from './contexts/FontSizeContext';
-import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
+import { GlobeSettingsProvider, useGlobeSettings } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { storage } from './storage';
@@ -27,16 +28,25 @@ const LocationForm = lazy(loadLocationForm);
 
 const PLAY_STEP = 5500; // ms at each stop, including the flight there
 
+/** A place from the wish list as the start of a memory, dated this month until changed. */
+function asMemory(wish) {
+  const now = new Date();
+  const memory = { ...wish, date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}` };
+  delete memory.wish;
+  return memory;
+}
+
 function MainApp() {
   const [locations, setLocations] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [openWishId, setOpenWishId] = useState(null);
   const [activeTag, setActiveTag] = useState(null);
   const [isRotating, setIsRotating] = useState(true);
   const [isImmersive, setIsImmersive] = useState(false);
   const [countryCount, setCountryCount] = useState(0);
-  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'newTrip' | 'editTrip' | 'settings' | 'shortcuts' | 'share'
+  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'newTrip' | 'editTrip' | 'settings' | 'shortcuts' | 'share' | 'wishes' | 'visited'
   const [preview, setPreview] = useState(null); // { location, anchor, isTouch }
   const [backupStatus, setBackupStatus] = useState(getBackupStatus);
   const [draftPlace, setDraftPlace] = useState(null); // where the memory being written is, for the globe to fly to
@@ -51,6 +61,7 @@ function MainApp() {
 
   const { t, language } = useLanguage();
   const { tags } = useTags();
+  const { globeSettings } = useGlobeSettings();
 
   useEffect(() => {
     storage.getLocations()
@@ -77,9 +88,16 @@ function MainApp() {
     [tags, locations]
   );
   const currentTag = usedTags.some(tag => tag.id === activeTag) ? activeTag : null;
+  // Places still to visit are stored with the memories but never counted or played as such
+  const memories = useMemo(() => locations.filter(location => !location.wish), [locations]);
   // For display only: names follow the interface language, the stored ones stay as typed
   const allLocations = useMemo(
-    () => sortByDate(locations).map(location => ({ ...location, name: localizeName(location, language, cities) })),
+    () => sortByDate(memories).map(location => ({ ...location, name: localizeName(location, language, cities) })),
+    [memories, language, cities]
+  );
+  const wishes = useMemo(
+    () => locations.filter(location => location.wish)
+      .map(wish => ({ ...wish, name: localizeName(wish, language, cities) })),
     [locations, language, cities]
   );
   const taggedLocations = useMemo(
@@ -94,6 +112,19 @@ function MainApp() {
 
   // The globe attaches its 3D objects to whatever it is given, and those cannot be saved
   const markers = useMemo(() => visibleLocations.map(location => ({ ...location })), [visibleLocations]);
+  const isWishing = openDialog === 'wishes' || openDialog === 'visited';
+  // A journey or a tag is about places already visited
+  const showWishes = globeSettings.wishes === 'show' && (isWishing || (!journey && !currentTag && !openTrip));
+  const openWish = (isWishing && wishes.find(wish => wish.id === openWishId)) || null;
+  const visitedMemory = useMemo(() => {
+    const wish = locations.find(location => location.id === openWish?.id);
+    return wish && asMemory(wish);
+  }, [locations, openWish?.id]);
+  // Turned off, only the one opened from the list still shows
+  const wishMarkers = useMemo(
+    () => wishes.filter(wish => showWishes || wish === openWish).map(wish => ({ ...wish })),
+    [showWishes, wishes, openWish]
+  );
 
   const selectedIndex = visibleLocations.findIndex(location => location.id === selectedId);
   const selected = visibleLocations[selectedIndex] || null;
@@ -120,6 +151,15 @@ function MainApp() {
     else select(null);
   }, [select, showTrip, openTripName, selectedId]);
 
+  const showWish = useCallback(wish => {
+    setJourney(null);
+    setPreview(null);
+    setSelectedId(null);
+    setOpenTripName(null);
+    setOpenWishId(wish?.id ?? null);
+    setOpenDialog('wishes');
+  }, []);
+
   const closePreview = useCallback(() => setPreview(null), []);
   const showPreview = useCallback((location, anchor) => {
     setPreview(location && location.id !== selectedId ? { location, anchor, isTouch: false } : null);
@@ -136,12 +176,14 @@ function MainApp() {
     return () => window.removeEventListener('pointerdown', handlePointerDown, true);
   }, []);
   const pick = useCallback((location, anchor) => {
-    if (isTouch.current && selectedId === null && preview?.location.id !== location.id) {
+    if (location.wish) {
+      showWish(location);
+    } else if (isTouch.current && selectedId === null && preview?.location.id !== location.id) {
       setPreview({ location, anchor, isTouch: true });
     } else {
       select(location);
     }
-  }, [select, selectedId, preview]);
+  }, [select, showWish, selectedId, preview]);
 
   useEffect(() => {
     const handleKeyDown = event => {
@@ -202,6 +244,31 @@ function MainApp() {
     select(null);
   };
 
+  const handleAddWish = async place => {
+    const wish = { id: `loc-${Date.now()}`, ...place, wish: true };
+    if (!await updateLocations([...locations, wish])) throw new Error(t('wishes.saveFailed'));
+    setOpenWishId(wish.id);
+  };
+
+  const handleEditWishNote = async (id, description) => {
+    const success = await updateLocations(locations.map(location => (location.id === id ? { ...location, description } : location)));
+    if (!success) window.alert(t('wishes.saveFailed'));
+    return success;
+  };
+
+  const handleDeleteWish = async id => {
+    if (!await updateLocations(locations.filter(location => location.id !== id))) window.alert(t('wishes.saveFailed'));
+  };
+
+  // The wish turns into a memory in place, so its light on the globe is the one that lights up
+  const handleWishVisited = async memory => {
+    if (!await updateLocations(locations.map(location => (location.id === memory.id ? memory : location)))) {
+      throw new Error(t('locationForm.saveFailed'));
+    }
+    setActiveTag(null);
+    select(memory);
+  };
+
   const playJourney = () => {
     setOpenDialog(null);
     setPreview(null);
@@ -234,24 +301,25 @@ function MainApp() {
     : t(count === 1 ? 'app.onePlace' : 'app.places', { count });
   const summary = !from ? places : `${places}${t(from === to ? 'app.inYear' : 'app.yearRange', { from, to })}`;
 
-  const isEditing = ['form', 'edit', 'newTrip', 'editTrip'].includes(openDialog);
+  const isEditing = ['form', 'edit', 'visited', 'newTrip', 'editTrip'].includes(openDialog);
   const showDetails = selected !== null && !isImmersive && !openDialog;
   const showTripPanel = openTrip !== null && selected === null && !isImmersive && !openDialog;
   const hasPanel = showDetails || showTripPanel || openDialog !== null;
-  const className = ['app-container', hasPanel && 'has-details', ['form', 'edit'].includes(openDialog) && 'is-writing', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
+  const className = ['app-container', hasPanel && 'has-details', ['form', 'edit', 'visited'].includes(openDialog) && 'is-writing', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
 
   return (
     <div className={className}>
       <Earth
         ref={earthRef}
         markers={markers}
+        wishes={wishMarkers}
         route={route}
         journeyStop={journey?.index ?? null}
         onMarkerClick={(location, anchor) => { if (!isEditing) pick(location, anchor); }}
         onMarkerHover={(location, anchor) => showPreview(isEditing ? null : location, anchor)}
         onCountriesChange={setCountryCount}
-        autoRotate={isRotating && !selected && !openTrip && !draftPlace && !preview}
-        focusedLocation={draftPlace ?? selected}
+        autoRotate={isRotating && !selected && !openTrip && !openWish && !draftPlace && !preview}
+        focusedLocation={draftPlace ?? openWish ?? selected}
         focusedTrip={openTrip?.stops}
         layout={isImmersive ? 'full' : hasPanel ? 'details' : 'home'}
       />
@@ -260,6 +328,11 @@ function MainApp() {
         <header className="app-header">
           <h1>{t('app.title')}</h1>
           {count > 0 && <p>{summary}</p>}
+          {isLoaded && !loadFailed && (
+            <button type="button" className="app-wishes" onClick={() => showWish(null)}>
+              {wishes.length ? t(wishes.length === 1 ? 'wishes.one' : 'wishes.count', { count: wishes.length }) : t('wishes.start')}
+            </button>
+          )}
           {loadFailed && <p role="alert">{t('app.loadFailed')}</p>}
         </header>
       )}
@@ -353,7 +426,7 @@ function MainApp() {
         />
       )}
 
-      {preview && (openDialog === null || openDialog === 'settings') && (
+      {preview && !isEditing && !['shortcuts', 'share'].includes(openDialog) && preview.location.id !== openWish?.id && (
         <PlacePreview
           key={preview.location.id}
           location={preview.location}
@@ -377,6 +450,17 @@ function MainApp() {
             onPlaceChange={setDraftPlace}
           />
         )}
+        {openDialog === 'visited' && visitedMemory && (
+          <LocationForm
+            trips={tripNames}
+            location={visitedMemory}
+            suggestedDate={visitedMemory.date}
+            heading={t('wishes.visitedTitle', { city: splitName(openWish.name).city })}
+            onClose={() => setOpenDialog(current => (current === 'visited' ? 'wishes' : current))}
+            onSave={handleWishVisited}
+            onPlaceChange={setDraftPlace}
+          />
+        )}
       </Suspense>
       {(openDialog === 'newTrip' || (openDialog === 'editTrip' && openTrip)) && (
         <TripForm
@@ -385,6 +469,18 @@ function MainApp() {
           tripNames={tripNames}
           onSave={handleSaveTrip}
           onDisband={handleDisbandTrip}
+          onClose={() => setOpenDialog(null)}
+        />
+      )}
+      {openDialog === 'wishes' && (
+        <WishPanel
+          wishes={wishes}
+          openId={openWish?.id}
+          onOpen={showWish}
+          onAdd={handleAddWish}
+          onVisited={() => setOpenDialog('visited')}
+          onEditNote={handleEditWishNote}
+          onDelete={handleDeleteWish}
           onClose={() => setOpenDialog(null)}
         />
       )}
