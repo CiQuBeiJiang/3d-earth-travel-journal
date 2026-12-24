@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
+import { Eye, EyeOff, Share2, SlidersHorizontal } from 'lucide-react';
 import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
 import LocationForm from './components/LocationForm';
 import PlacePreview from './components/PlacePreview';
 import SettingsPanel from './components/SettingsPanel';
 import ShortcutsPanel from './components/ShortcutsPanel';
+import SharePanel from './components/share/SharePanel';
 import Timeline from './components/Timeline';
 import { FontSizeProvider } from './contexts/FontSizeContext';
 import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
@@ -27,11 +28,13 @@ function MainApp() {
   const [isRotating, setIsRotating] = useState(true);
   const [isImmersive, setIsImmersive] = useState(false);
   const [countryCount, setCountryCount] = useState(0);
-  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'settings' | 'shortcuts'
+  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'settings' | 'shortcuts' | 'share'
   const [preview, setPreview] = useState(null); // { location, anchor, isTouch }
   const [journey, setJourney] = useState(null); // { stops, index } while playing
 
   const [cities, setCities] = useState([]); // place names in both languages
+
+  const earthRef = useRef(null);
 
   const { t, language } = useLanguage();
   const { tags } = useTags();
@@ -181,6 +184,7 @@ function MainApp() {
   return (
     <div className={className}>
       <Earth
+        ref={earthRef}
         markers={markers}
         route={visibleLocations}
         journeyStop={journey?.index ?? null}
@@ -210,6 +214,17 @@ function MainApp() {
         >
           {isImmersive ? <EyeOff size={20} /> : <Eye size={20} />}
         </button>
+        {!isImmersive && count > 0 && (
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => { setPreview(null); setOpenDialog('share'); }}
+            title={t('share.footprints')}
+            aria-label={t('share.footprints')}
+          >
+            <Share2 size={20} />
+          </button>
+        )}
         {!isImmersive && (
           <button
             type="button"
@@ -251,6 +266,10 @@ function MainApp() {
           setJourney(null); // stay on this stop while editing
           setOpenDialog('edit');
         }}
+        onShare={() => {
+          setJourney(null);
+          setOpenDialog('share');
+        }}
         onDelete={handleDeleteLocation}
       />
 
@@ -273,6 +292,15 @@ function MainApp() {
       )}
       {openDialog === 'settings' && (
         <SettingsPanel onClose={() => setOpenDialog(null)} onShowShortcuts={() => setOpenDialog('shortcuts')} />
+      )}
+      {openDialog === 'share' && (
+        <SharePanel
+          key={selected?.id ?? 'footprints'}
+          memory={selected}
+          locations={visibleLocations}
+          takeSnapshot={options => earthRef.current.takeSnapshot(options)}
+          onClose={() => setOpenDialog(null)}
+        />
       )}
       {openDialog === 'shortcuts' && <ShortcutsPanel onClose={() => setOpenDialog('settings')} />}
     </div>
