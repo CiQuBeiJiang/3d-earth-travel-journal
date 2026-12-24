@@ -7,6 +7,8 @@ import PlacePreview from './components/PlacePreview';
 import SettingsPanel from './components/SettingsPanel';
 import ShortcutsPanel from './components/ShortcutsPanel';
 import Timeline from './components/Timeline';
+import TripForm from './components/TripForm';
+import TripPanel from './components/TripPanel';
 import { FontSizeProvider } from './contexts/FontSizeContext';
 import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
@@ -14,6 +16,7 @@ import { TagProvider, useTags } from './contexts/TagContext';
 import { storage } from './storage';
 import { parseDate, sortByDate, splitName, withName } from './utils/locations';
 import { loadCities, localizeName } from './utils/placeNames';
+import { assignTrip, groupTrips, tripOf } from './utils/trips';
 import './App.css';
 
 const PLAY_STEP = 5500; // ms at each stop, including the flight there
@@ -27,9 +30,12 @@ function MainApp() {
   const [isRotating, setIsRotating] = useState(true);
   const [isImmersive, setIsImmersive] = useState(false);
   const [countryCount, setCountryCount] = useState(0);
-  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'settings' | 'shortcuts'
+  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'newTrip' | 'editTrip' | 'settings' | 'shortcuts'
   const [preview, setPreview] = useState(null); // { location, anchor, isTouch }
   const [journey, setJourney] = useState(null); // { stops, index } while playing
+  const [route, setRoute] = useState([]); // stops of the latest journey; its arcs fade out after the end
+  const [openTripName, setOpenTripName] = useState(null);
+  const [lastStopId, setLastStopId] = useState(null); // the stop just closed, to return to in the trip
 
   const [cities, setCities] = useState([]); // place names in both languages
 
@@ -57,11 +63,19 @@ function MainApp() {
   );
   const currentTag = usedTags.some(tag => tag.id === activeTag) ? activeTag : null;
   // For display only: names follow the interface language, the stored ones stay as typed
-  const visibleLocations = useMemo(
-    () => sortByDate(currentTag ? locations.filter(location => location.tags?.includes(currentTag)) : locations)
-      .map(location => ({ ...location, name: localizeName(location, language, cities) })),
-    [locations, currentTag, language, cities]
+  const allLocations = useMemo(
+    () => sortByDate(locations).map(location => ({ ...location, name: localizeName(location, language, cities) })),
+    [locations, language, cities]
   );
+  const taggedLocations = useMemo(
+    () => (currentTag ? allLocations.filter(location => location.tags?.includes(currentTag)) : allLocations),
+    [allLocations, currentTag]
+  );
+  const trips = useMemo(() => groupTrips(allLocations), [allLocations]);
+  const tripNames = trips.map(({ name }) => name);
+  // An open trip has the globe to itself; the timeline keeps showing everything
+  const openTrip = trips.find(({ name }) => name === openTripName) || null;
+  const visibleLocations = openTrip?.stops ?? taggedLocations;
 
   // The globe attaches its 3D objects to whatever it is given, and those cannot be saved
   const markers = useMemo(() => visibleLocations.map(location => ({ ...location })), [visibleLocations]);
@@ -73,9 +87,23 @@ function MainApp() {
     setJourney(null);
     setPreview(null);
     setSelectedId(location?.id ?? null);
+    setOpenTripName(name => (location && tripOf(location) === name ? name : null)); // stay in the trip among its stops
     setOpenDialog(null); // the details take the place of the settings
   }, []);
-  const deselect = useCallback(() => select(null), [select]);
+  const showTrip = useCallback(name => {
+    setJourney(null);
+    setPreview(null);
+    setActiveTag(null); // show every stop
+    setLastStopId(selectedId);
+    setSelectedId(null);
+    setOpenTripName(name);
+    setOpenDialog(null);
+  }, [selectedId]);
+  // Closes one level: a stop leads back to its open trip
+  const goBack = useCallback(() => {
+    if (openTripName !== null && selectedId !== null) showTrip(openTripName);
+    else select(null);
+  }, [select, showTrip, openTripName, selectedId]);
 
   const closePreview = useCallback(() => setPreview(null), []);
   const showPreview = useCallback((location, anchor) => {
@@ -109,7 +137,7 @@ function MainApp() {
         event.preventDefault();
         setIsImmersive(previous => !previous);
       } else if (event.key === 'Escape') {
-        deselect();
+        goBack();
       } else if (event.code === 'Space' && !event.target.closest?.('button')) {
         event.preventDefault();
         setIsRotating(previous => !previous);
@@ -117,7 +145,7 @@ function MainApp() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openDialog, deselect]);
+  }, [openDialog, goBack]);
 
   // Show a change only once it is stored, so nothing on screen can vanish on reload
   const updateLocations = async newLocations => {
@@ -136,16 +164,31 @@ function MainApp() {
     const updated = locations.map(existing => (existing.id === location.id ? location : existing));
     if (!await updateLocations(updated)) throw new Error(t('locationForm.saveFailed'));
     if (currentTag && !location.tags?.includes(currentTag)) setActiveTag(null); // keep it on screen
+    if (tripOf(location) !== openTripName) setOpenTripName(null);
   };
 
   const handleDeleteLocation = async id => {
-    if (await updateLocations(locations.filter(location => location.id !== id))) deselect();
+    if (await updateLocations(locations.filter(location => location.id !== id))) goBack();
     else window.alert(t('locationDetails.deleteFailed'));
+  };
+
+  const handleSaveTrip = async ({ name, ids }) => {
+    const previousName = openDialog === 'editTrip' ? openTripName : null;
+    if (!await updateLocations(assignTrip(locations, { name, ids, previousName }))) throw new Error(t('trips.saveFailed'));
+    showTrip(name);
+  };
+
+  const handleDisbandTrip = async () => {
+    const updated = assignTrip(locations, { ids: [], previousName: openTripName });
+    if (!await updateLocations(updated)) throw new Error(t('trips.saveFailed'));
+    select(null);
   };
 
   const playJourney = () => {
     setOpenDialog(null);
     setPreview(null);
+    setLastStopId(null);
+    setRoute(visibleLocations);
     setJourney({ stops: visibleLocations, index: 0 });
     setSelectedId(visibleLocations[0].id);
   };
@@ -173,22 +216,24 @@ function MainApp() {
     : t(count === 1 ? 'app.onePlace' : 'app.places', { count });
   const summary = !from ? places : `${places}${t(from === to ? 'app.inYear' : 'app.yearRange', { from, to })}`;
 
-  const isEditing = openDialog === 'form' || openDialog === 'edit';
+  const isEditing = ['form', 'edit', 'newTrip', 'editTrip'].includes(openDialog);
   const showDetails = selected !== null && !isImmersive && !openDialog;
-  const hasPanel = showDetails || openDialog !== null;
+  const showTripPanel = openTrip !== null && selected === null && !isImmersive && !openDialog;
+  const hasPanel = showDetails || showTripPanel || openDialog !== null;
   const className = ['app-container', hasPanel && 'has-details', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
 
   return (
     <div className={className}>
       <Earth
         markers={markers}
-        route={visibleLocations}
+        route={route}
         journeyStop={journey?.index ?? null}
         onMarkerClick={(location, anchor) => { if (!isEditing) pick(location, anchor); }}
         onMarkerHover={(location, anchor) => showPreview(isEditing ? null : location, anchor)}
         onCountriesChange={setCountryCount}
-        autoRotate={isRotating && !selected && !preview}
+        autoRotate={isRotating && !selected && !openTrip && !preview}
         focusedLocation={selected}
+        focusedTrip={openTrip?.stops}
         layout={isImmersive ? 'full' : hasPanel ? 'details' : 'home'}
       />
 
@@ -226,13 +271,16 @@ function MainApp() {
       {!isImmersive && isLoaded && (
         <div className={isEditing ? 'is-paused' : undefined} inert={isEditing}>
           <Timeline
-            locations={visibleLocations}
+            locations={taggedLocations}
             tags={usedTags}
             activeTag={currentTag}
-            onTagChange={tag => { setActiveTag(tag); deselect(); }}
+            onTagChange={tag => { setActiveTag(tag); select(null); }}
             selectedId={selected?.id}
             onSelect={pick}
             onPreview={showPreview}
+            openTrip={openTrip?.name}
+            onOpenTrip={showTrip}
+            onNewTrip={() => { select(null); setOpenDialog('newTrip'); }}
             isPlaying={journey !== null}
             onPlay={playJourney}
             onStop={() => setJourney(null)}
@@ -246,13 +294,26 @@ function MainApp() {
         previous={visibleLocations[selectedIndex - 1]}
         next={selected && visibleLocations[selectedIndex + 1]}
         onSelect={select}
-        onClose={deselect}
+        onOpenTrip={showTrip}
+        onClose={goBack}
         onEdit={() => {
           setJourney(null); // stay on this stop while editing
           setOpenDialog('edit');
         }}
         onDelete={handleDeleteLocation}
       />
+
+      {showTripPanel && (
+        <TripPanel
+          key={openTrip.name}
+          trip={openTrip}
+          lastOpenedId={lastStopId}
+          onOpenStop={select}
+          onPlay={playJourney}
+          onEdit={() => setOpenDialog('editTrip')}
+          onClose={() => select(null)}
+        />
+      )}
 
       {preview && (openDialog === null || openDialog === 'settings') && (
         <PlacePreview
@@ -266,10 +327,20 @@ function MainApp() {
       )}
 
       {openDialog === 'form' && (
-        <LocationForm onClose={() => setOpenDialog(null)} onSave={handleAddLocation} />
+        <LocationForm trips={tripNames} onClose={() => setOpenDialog(null)} onSave={handleAddLocation} />
       )}
       {openDialog === 'edit' && selected && (
-        <LocationForm location={locations.find(location => location.id === selected.id)} onClose={() => setOpenDialog(null)} onSave={handleEditLocation} />
+        <LocationForm trips={tripNames} location={locations.find(location => location.id === selected.id)} onClose={() => setOpenDialog(null)} onSave={handleEditLocation} />
+      )}
+      {(openDialog === 'newTrip' || (openDialog === 'editTrip' && openTrip)) && (
+        <TripForm
+          trip={openDialog === 'editTrip' ? openTrip : null}
+          locations={allLocations}
+          tripNames={tripNames}
+          onSave={handleSaveTrip}
+          onDisband={handleDisbandTrip}
+          onClose={() => setOpenDialog(null)}
+        />
       )}
       {openDialog === 'settings' && (
         <SettingsPanel onClose={() => setOpenDialog(null)} onShowShortcuts={() => setOpenDialog('shortcuts')} />

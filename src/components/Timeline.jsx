@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Play, Plus, Square } from 'lucide-react';
+import { Play, Plus, Route, Square } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { dateValue, formatDate, splitName, tagLabel } from '../utils/locations';
+import { groupTrips } from '../utils/trips';
 import './Timeline.css';
 
 const MIN_PLACE_WIDTH = 36; // px along the line each place takes, more if its name is wider
 const MAX_PLACE_WIDTH = 120;
 const YEAR_WIDTH = 120;
 const EMPTY_YEAR_WIDTH = 64; // years without a trip only need room for their label
+const TRIP_GAP = 12; // px between trip names
 const DRAG_START = 4; // px before a press becomes a drag
 
 const nameWidth = name => [...name].reduce((sum, char) => sum + (char.charCodeAt(0) > 255 ? 15 : 8), 0);
@@ -85,8 +87,27 @@ function visibleNames(points, width, importantIds) {
     return names;
 }
 
+/** Trip names below the line, each starting at its first stop and never touching the next. */
+function layoutTrips(points, width) {
+    const xById = new Map(points.map(({ location, x }) => [location.id, x]));
+    const trips = groupTrips(points.map(({ location }) => location)).map(({ name, stops }) => {
+        const x = stops.map(({ id }) => xById.get(id));
+        return { name, start: Math.min(...x), end: Math.max(...x) };
+    }).sort((a, b) => a.start - b.start);
+
+    let limit = width;
+    for (let i = trips.length - 1; i >= 0; i--) {
+        const trip = trips[i];
+        const earliest = i > 0 ? trips[i - 1].start + MIN_PLACE_WIDTH : 0;
+        trip.left = Math.max(earliest, Math.min(trip.start - 4, limit - nameWidth(trip.name) - 8));
+        trip.maxWidth = Math.max(MIN_PLACE_WIDTH - TRIP_GAP, limit - trip.left);
+        limit = trip.left - TRIP_GAP;
+    }
+    return trips;
+}
+
 export default function Timeline({
-    locations, tags, activeTag, onTagChange, selectedId, onSelect, onPreview, isPlaying, onPlay, onStop, onAdd
+    locations, tags, activeTag, onTagChange, selectedId, onSelect, onPreview, openTrip, onOpenTrip, onNewTrip, isPlaying, onPlay, onStop, onAdd
 }) {
     const { t, language } = useLanguage();
     const lineRef = useRef(null);
@@ -105,6 +126,7 @@ export default function Timeline({
         () => layoutTimeline(locations, available),
         [locations, available]
     );
+    const trips = useMemo(() => layoutTrips(points, width), [points, width]);
     const names = visibleNames(points, width, [hoveredId, selectedId]);
     const canScroll = width > available + 1;
 
@@ -122,8 +144,9 @@ export default function Timeline({
         if (isReady) lineRef.current.scrollLeft = lineRef.current.scrollWidth;
     }, [isReady]);
 
-    // Keep the opened place in the middle, also while the line makes room for the details
-    const selectedX = points.find(({ location }) => location.id === selectedId)?.x;
+    // Keep the opened place or trip in the middle, also while the line makes room for the details
+    const tripX = trips.find(({ name }) => name === openTrip);
+    const selectedX = points.find(({ location }) => location.id === selectedId)?.x ?? (tripX && (tripX.start + tripX.end) / 2);
     useEffect(() => {
         if (selectedX === undefined) return;
         lineRef.current.scrollTo({ left: selectedX - available / 2, behavior: 'smooth' });
@@ -176,9 +199,9 @@ export default function Timeline({
 
     return (
         <div className="timeline">
-            {tags.length > 0 && (
+            {locations.length > 0 && (
                 <div className="timeline-tags">
-                    {[null, ...tags].map(tag => (
+                    {tags.length > 0 && [null, ...tags].map(tag => (
                         <button
                             key={tag?.id ?? 'all'}
                             type="button"
@@ -189,6 +212,10 @@ export default function Timeline({
                             {tag ? tagLabel(tag, t) : t('timeline.all')}
                         </button>
                     ))}
+                    <button type="button" className="timeline-new-trip" onClick={onNewTrip}>
+                        <Route size={16} />
+                        {t('trips.new')}
+                    </button>
                 </div>
             )}
             <div className="timeline-row">
@@ -211,7 +238,7 @@ export default function Timeline({
                     onPointerMove={handlePointerMove}
                     onClickCapture={handleClickCapture}
                 >
-                    <div className="timeline-track" style={{ width: canScroll ? width : '100%' }}>
+                    <div className={`timeline-track ${trips.length ? 'has-trips' : ''}`} style={{ width: canScroll ? width : '100%' }}>
                         {locations.length === 0 && <p className="timeline-empty">{t('timeline.empty')}</p>}
                         {years.map(({ year, x }) => (
                             <span key={year} className="timeline-year" style={{ left: x }}>{year}</span>
@@ -219,6 +246,21 @@ export default function Timeline({
                         {undatedAt !== null && (
                             <span className="timeline-year" style={{ left: undatedAt }}>{t('timeline.undated')}</span>
                         )}
+                        {trips.map(({ name, start, end, left, maxWidth }) => (
+                            <React.Fragment key={name}>
+                                <span className={`timeline-trip-line ${name === openTrip ? 'is-active' : ''}`} style={{ left: start, width: end - start }} />
+                                <button
+                                    type="button"
+                                    className={`timeline-trip ${name === openTrip ? 'is-active' : ''}`}
+                                    style={{ left, maxWidth }}
+                                    aria-pressed={name === openTrip}
+                                    title={name}
+                                    onClick={() => onOpenTrip(name)}
+                                >
+                                    {name}
+                                </button>
+                            </React.Fragment>
+                        ))}
                         {points.map(({ location, name, x }) => (
                             <button
                                 key={location.id}

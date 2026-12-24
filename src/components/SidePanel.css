@@ -35,17 +35,19 @@
 .side-panel header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     margin-bottom: 16px;
 }
 
 .side-panel h2 {
+    flex: 1;
+    min-width: 0;
     font-family: var(--font-title);
     font-size: 1.55em;
     font-weight: 600;
 }
 
 .side-panel-scroll {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
