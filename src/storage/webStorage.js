@@ -114,15 +114,17 @@ export async function saveLocations(locations) {
         }]));
         const changed = [...next.values()].filter(record => JSON.stringify(record) !== JSON.stringify(known.get(record.id)));
         const removed = [...known.values()].filter(record => !next.has(record.id));
+        const kept = new Set([...next.values()].flatMap(ownPhotos));
+        const dropped = [...removed, ...changed.map(record => known.get(record.id)).filter(Boolean)]
+            .flatMap(ownPhotos)
+            .filter(ref => !kept.has(ref));
         const added = changed.flatMap(ownPhotos).filter(ref => unsaved.has(ref));
 
         await write(stores => {
             changed.forEach(record => stores.locations.put(record));
             added.forEach(ref => stores.photos.put(unsaved.get(ref), photoKey(ref)));
-            removed.forEach(record => {
-                stores.locations.delete(record.id);
-                ownPhotos(record).forEach(ref => stores.photos.delete(photoKey(ref)));
-            });
+            removed.forEach(record => stores.locations.delete(record.id));
+            dropped.forEach(ref => stores.photos.delete(photoKey(ref)));
             stores.meta.put(true, 'saved');
         });
 
