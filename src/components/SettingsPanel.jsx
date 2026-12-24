@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { X, Download, Upload, Keyboard } from 'lucide-react';
+import { storage } from '../storage';
 
 export default function SettingsPanel({ onClose, onShowShortcuts }) {
     const { language, setLanguage, t } = useLanguage();
@@ -16,6 +17,26 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [onClose]);
+
+    const handleExport = async () => {
+        const { success, canceled } = await storage.exportData();
+        // In the browser the download itself is the confirmation
+        if (success && window.electronAPI) window.alert(t('settings.exportDone'));
+        else if (!success && !canceled) window.alert(t('settings.exportFailed'));
+    };
+
+    const handleImport = async () => {
+        const { success, canceled, missingPhotos } = await storage.importData({
+            confirmReplace: count => window.confirm(t('settings.importConfirm', { count }))
+        });
+        if (canceled) return;
+        if (!success) {
+            window.alert(t('settings.importFailed'));
+            return;
+        }
+        window.alert(missingPhotos ? t('settings.importDoneMissing', { count: missingPhotos }) : t('settings.importDone'));
+        window.location.reload();
+    };
 
     return (
         <div style={{
@@ -200,12 +221,7 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                     </label>
                     <div style={{ display: 'flex', gap: '8px' }}>
                         <button
-                            onClick={async () => {
-                                if (window.electronAPI) {
-                                    const result = await window.electronAPI.exportData();
-                                    if (result.success) alert(t('app.title') === 'My Travel ' ? 'Backup Exported Successfully!' : '备份导出成功！');
-                                }
-                            }}
+                            onClick={handleExport}
                             style={{
                                 flex: 1,
                                 display: 'flex',
@@ -225,15 +241,7 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                             {t('settings.exportBackup')}
                         </button>
                         <button
-                            onClick={async () => {
-                                if (window.electronAPI) {
-                                    const result = await window.electronAPI.importData();
-                                    if (result.success) {
-                                        alert(t('app.title') === 'My Travel ' ? 'Backup Imported! App will restart.' : '备份导入成功！即将重启应用。');
-                                        window.location.reload();
-                                    }
-                                }
-                            }}
+                            onClick={handleImport}
                             style={{
                                 flex: 1,
                                 display: 'flex',
@@ -253,6 +261,11 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                             {t('settings.importBackup')}
                         </button>
                     </div>
+                    {!window.electronAPI && (
+                        <p style={{ marginTop: '12px', fontSize: '0.85em', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+                            {t('settings.storedInBrowser')}
+                        </p>
+                    )}
                 </div>
 
             </div>

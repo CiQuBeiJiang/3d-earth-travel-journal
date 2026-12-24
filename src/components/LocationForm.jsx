@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
+import { storage } from '../storage';
 import './LocationForm.css';
 
 const THIS_YEAR = new Date().getFullYear();
@@ -16,7 +17,7 @@ export default function LocationForm({ onClose, onAddLocation }) {
         title: '',
         description: '', // This will be markdown
         tag: '', // Store selected tag ID
-        photos: [] // Array of local file paths
+        photos: [] // Array of image URLs
     });
 
     const { tags } = useTags();
@@ -30,13 +31,11 @@ export default function LocationForm({ onClose, onAddLocation }) {
     };
 
     const handleSelectPhotos = async () => {
-        if (window.electronAPI) {
-            const paths = await window.electronAPI.selectImages();
-            if (paths && paths.length > 0) {
-                setFormData(prev => ({ ...prev, photos: [...prev.photos, ...paths] }));
-            }
-        } else {
-            alert("Local file selection is only available in the Desktop App.");
+        const urls = await storage.selectImages({
+            onSkipped: names => window.alert(t('locationForm.photosSkipped', { names: names.join(', ') }))
+        });
+        if (urls.length > 0) {
+            setFormData(prev => ({ ...prev, photos: [...prev.photos, ...urls] }));
         }
     };
 
@@ -66,7 +65,7 @@ export default function LocationForm({ onClose, onAddLocation }) {
                 photos: formData.photos
             };
 
-            onAddLocation(newLoc);
+            await onAddLocation(newLoc);
             onClose();
         } catch (err) {
             setError(err.message);

@@ -1,37 +1,23 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { storage } from '../storage';
 
 const TagContext = createContext();
 
 export const useTags = () => useContext(TagContext);
 
 export const TagProvider = ({ children }) => {
-    const [tags, setTags] = useState(() => {
-        if (!window.electronAPI) {
-            return [
-                { id: 'tag-1', label: 'Vacation', icon: '🏖️', color: '#ff9800' },
-                { id: 'tag-2', label: 'Business', icon: '💼', color: '#4caf50' },
-                { id: 'tag-3', label: 'Nature', icon: '🏔️', color: '#2e7d32' }
-            ];
-        }
-        return [];
-    });
+    const [tags, setTags] = useState([]);
 
     useEffect(() => {
-        if (window.electronAPI) {
-            window.electronAPI.getTags().then(dbTags => {
-                if (dbTags && dbTags.length > 0) {
-                    setTags(dbTags);
-                }
-            });
-        }
+        storage.getTags()
+            .then(setTags)
+            .catch(error => console.error('Failed to load tags:', error));
     }, []);
 
     const saveTags = (newTags) => {
         setTags(newTags);
-        if (window.electronAPI) {
-            window.electronAPI.saveTags(newTags);
-        }
+        storage.saveTags(newTags);
     };
 
     const addTag = (newTag) => {
