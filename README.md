@@ -89,6 +89,9 @@ The Earth textures are derived from:
 - Land: [Sentinel-2 L2A 120m Mosaic](https://registry.opendata.aws/sentinel-s2-l2a-mosaic-120/) by Sinergise. Contains modified Copernicus Sentinel data (2019).
 - Relief and sea depth: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen and its data sources).
 - Polar regions and city lights: NASA Blue Marble and Black Marble.
+- Milky Way: [render by Kevinmloch](https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png) from Gaia EDR3 (ESA/Gaia/DPAC), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized and re-encoded as JPEG.
+- Moon: NASA Scientific Visualization Studio, CGI Moon Kit (LROC).
+- Stars: Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren).
 - Clouds: cloud map from the [three-globe](https://github.com/vasturiano/three-globe) examples.
 
 ## 🤝 Contributing

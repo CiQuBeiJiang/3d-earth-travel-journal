@@ -18,13 +18,15 @@ void main() {
   vec3 d = normalize(vDirection);
   float l = atan(-d.x, -d.z);
   vec2 uv = vec2(0.5 - l / (2.0 * PI), 0.5 + asin(clamp(d.y, -1.0, 1.0)) / PI);
-  // 显式取最清晰的一级，避免经度接缝处出现一条细线
-  vec3 color = textureLod(map, uv, 0.0).rgb;
+  // 显式指定 mip 级别：避免经度接缝处出现细线，稍低的一级还能抹掉照片里的颗粒
+  vec3 color = mix(textureLod(map, uv, 1.0).rgb, textureLod(map, uv, 2.5).rgb, 0.35);
 
   // 压低亮度和橙色，让银河衬托地球而不是抢戏
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = mix(vec3(luma), color, 0.55) * vec3(0.90, 0.96, 1.14);
-  color = color / (1.0 + 1.6 * luma) * 0.42;
+  color = mix(vec3(luma), color, 0.80);
+  // 亮处保留银心的暖色，暗处偏蓝；去掉底灰，让尘埃带和星云之间有对比
+  color *= mix(vec3(0.62, 0.82, 1.45), vec3(1.0, 0.92, 0.86), smoothstep(0.05, 0.55, luma));
+  color *= smoothstep(0.004, 0.16, luma) / (1.0 + 2.2 * luma) * 0.24;
   vec3 base = vec3(0.0011, 0.0016, 0.0040);
   gl_FragColor = vec4(base + color * fade, 1.0);
   #include <colorspace_fragment>

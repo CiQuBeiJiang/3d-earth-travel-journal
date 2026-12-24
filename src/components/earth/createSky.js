@@ -42,8 +42,8 @@ function createStarGeometry() {
         const brightness = Math.pow(10, -0.22 * (magnitude - 1.5));
         positions.push(...direction(l, b));
         colors.push(...starColor(bytes[i + 5] / 100 - 0.4));
-        sizes.push(1.5 + 2.6 * Math.min(1.8, brightness));
-        strengths.push(Math.min(1, 0.30 + 0.75 * brightness));
+        sizes.push(2.2 + 3.6 * Math.min(2, brightness));
+        strengths.push(Math.min(1, 0.45 + 0.9 * brightness));
     }
 
     // 肉眼看不见的暗星只补密度，越靠近银道面越多。固定种子，每次打开都一样
@@ -57,8 +57,8 @@ function createStarGeometry() {
         const height = (random() * 2 - 1) * (nearBand ? 0.22 * random() : 1);
         positions.push(...direction(random() * Math.PI * 2, Math.asin(height)));
         colors.push(...starColor(random() * 1.3 - 0.2));
-        sizes.push(1.0 + random() * 0.7);
-        strengths.push(0.10 + 0.32 * random() * random());
+        sizes.push(1.5 + random() * 0.9);
+        strengths.push(0.18 + 0.55 * random() * random());
     }
 
     const geometry = new THREE.BufferGeometry();
@@ -142,7 +142,7 @@ export function createSky({ sunInView }) {
                 milkyWay.material.uniforms.map.value = texture;
                 loadedAt = time.value;
             }),
-            show('moon-1k.jpg', { srgb: true }, texture => {
+            show('moon-1k.webp', { srgb: true }, texture => {
                 moon.material.uniforms.map.value = texture;
                 moon.visible = true;
             })

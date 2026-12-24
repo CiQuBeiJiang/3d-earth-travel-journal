@@ -19,13 +19,6 @@ export default function BackgroundElements() {
                     </div>
                 </>
             )}
-            {theme === 'space' && (
-                <>
-                    <div className="stars"></div>
-                    <div className="twinkling"></div>
-                    <div className="nebula"></div>
-                </>
-            )}
         </div>
     );
 }
