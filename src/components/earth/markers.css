@@ -31,8 +31,7 @@
 }
 
 .marker-light,
-.marker-light::before,
-.marker-light::after {
+.marker-light::before {
     position: absolute;
     left: 50%;
     top: 50%;
@@ -44,12 +43,12 @@
     width: 8px;
     height: 8px;
     margin: -4px;
-    background: #fff;
+    background-color: #fff;
     box-shadow:
         0 0 0 1.5px var(--marker-color),
         0 0 0 2.5px rgba(0, 0, 0, 0.35),
         0 0 10px 3px var(--marker-color);
-    transition: transform 0.25s ease;
+    transition: transform 0.25s ease, background-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .marker-light::before {
@@ -88,13 +87,11 @@
     opacity: 1;
 }
 
-.marker-button:hover .marker-light,
-.marker.is-focused .marker-light {
+.marker-button:hover .marker-light {
     transform: scale(1.35);
 }
 
-.marker-button:hover .marker-light::before,
-.marker.is-focused .marker-light::before {
+.marker-button:hover .marker-light::before {
     opacity: 0.8;
 }
 
@@ -102,26 +99,24 @@
     outline: 2px solid #fff;
 }
 
-/* Only the opened place sends out a ripple */
-.marker.is-focused .marker-light::after {
-    content: '';
-    width: 40px;
-    height: 40px;
-    margin: -20px;
-    border: 1.5px solid var(--marker-color);
-    animation: marker-ripple 2.4s ease-out infinite;
+/* A landmark rises at the opened place: its light makes way and its name moves below */
+.marker.is-focused .marker-light {
+    background-color: transparent;
+    box-shadow: none;
+    transition-delay: 0.8s;
 }
 
-@keyframes marker-ripple {
-    from {
-        transform: scale(0.2);
-        opacity: 0.9;
-    }
+.marker.is-focused .marker-light::before {
+    opacity: 0;
+    transition-delay: 0.8s;
+}
 
-    to {
-        transform: scale(1.2);
-        opacity: 0;
-    }
+.marker.is-focused .marker-label,
+.marker.is-focused.label-left .marker-label {
+    left: 50%;
+    right: auto;
+    top: calc(50% + 48px);
+    transform: translate(-50%, -50%);
 }
 
 /* Larger touch target without moving the light or the name */
@@ -139,11 +134,5 @@
 
     .marker.label-left .marker-label {
         right: 34px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .marker.is-focused .marker-light::after {
-        animation: none;
     }
 }
