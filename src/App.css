@@ -1,11 +1,11 @@
-/* App specific styles will typically use glassmorphism utility from index.css */
 .app-container {
+  --panel-width: min(440px, 42vw);
   width: 100%;
   height: 100%;
   position: relative;
+  overflow: hidden;
 }
 
-/* Animations */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -18,15 +18,81 @@
   }
 }
 
-.fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
+.app-header {
+  position: absolute;
+  top: 28px;
+  left: 40px;
+  z-index: 10;
+  pointer-events: none;
+  text-shadow: var(--text-shadow);
 }
 
-.exit-immersive-zone:hover .exit-immersive-btn {
-  opacity: 1 !important;
+.app-header h1 {
+  font-family: var(--font-title);
+  font-size: 1.55em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
 }
 
-.exit-immersive-btn:hover {
-  background: rgba(0, 0, 0, 0.8) !important;
-  transform: scale(1.05);
+.app-header p {
+  font-size: 0.9em;
+  color: var(--text-secondary);
+}
+
+.app-actions {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  z-index: 10;
+  display: flex;
+}
+
+.has-details .app-actions {
+  visibility: hidden;
+}
+
+.icon-button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-primary);
+  opacity: 0.8;
+  cursor: pointer;
+  transition: opacity 0.2s, background 0.2s;
+}
+
+.icon-button:hover {
+  opacity: 1;
+  background: var(--hover-bg);
+}
+
+/* With the interface hidden, leave a faint way back */
+.is-immersive .icon-button:not(:hover, :focus-visible) {
+  opacity: 0.3;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    top: 16px;
+    left: 20px;
+  }
+
+  .has-details .app-header {
+    visibility: hidden;
+  }
+
+  .app-actions {
+    top: 12px;
+    right: 8px;
+  }
 }

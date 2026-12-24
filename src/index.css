@@ -1,35 +1,37 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 body.theme-sky {
   --bg-color: #87CEEB;
   /* Sky blue gradient will be handled in separate component */
   --text-primary: #1a202c;
   --text-secondary: #4a5568;
-  --accent-color: #3182ce;
-  --accent-glow: rgba(49, 130, 206, 0.4);
-  --glass-bg: rgba(255, 255, 255, 0.85);
+  --accent-color: #a65300;
+  --on-accent: #ffffff;
+  --glass-bg: rgba(255, 255, 255, 0.92);
   --glass-border: rgba(0, 0, 0, 0.1);
+  --panel-bg: rgba(238, 248, 254, 0.96);
+  --scrim: rgba(232, 246, 254, 0.92);
+  --line: rgba(26, 32, 44, 0.35);
+  --hover-bg: rgba(0, 0, 0, 0.08);
+  --text-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
 }
 
 body.theme-space {
   --bg-color: #050510;
   --text-primary: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.7);
-  --accent-color: #646cff;
-  --accent-glow: rgba(100, 108, 255, 0.4);
-  --glass-bg: rgba(20, 20, 35, 0.4);
-  --glass-border: rgba(255, 255, 255, 0.1);
+  --accent-color: #ffc27a;
+  --on-accent: #23150a;
+  --glass-bg: rgba(13, 15, 26, 0.94);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --panel-bg: rgba(5, 6, 13, 0.95);
+  --scrim: rgba(3, 4, 10, 0.88);
+  --line: rgba(255, 255, 255, 0.28);
+  --hover-bg: rgba(255, 255, 255, 0.12);
+  --text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
 }
 
 :root {
-  /* Fallbacks */
-  --bg-color: #f0f4f8;
-  --text-primary: #1a202c;
-  --text-secondary: #4a5568;
-  --accent-color: #3182ce;
-  --accent-glow: rgba(49, 130, 206, 0.4);
-  --glass-bg: rgba(255, 255, 255, 0.85);
-  --glass-border: rgba(0, 0, 0, 0.1);
+  --font-title: 'Noto Serif SC Variable', 'Songti SC', serif;
+  --light: #ffb45e;
 }
 
 * {
@@ -43,7 +45,7 @@ body[data-fontsize="medium"] { font-size: 16px; }
 body[data-fontsize="large"] { font-size: 18px; }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter Variable', system-ui, -apple-system, sans-serif;
   color: var(--text-primary);
   background-color: var(--bg-color);
   min-height: 100vh;

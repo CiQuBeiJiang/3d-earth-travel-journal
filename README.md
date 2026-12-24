@@ -16,7 +16,8 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
   - Markdown support for rich-text travelogues.
 - **Time-Lapse Journey Playback**: Hit "Play Journey" to watch the camera automatically fly through your chronological travel history, drawing animated flight arcs between destinations.
 - **Bilingual Support (i18n)**: Instantly switch between English and 中文 (Chinese) via the Settings panel.
-- **Immersive Mode**: Hide the UI at the press of a button (`H` or `ESC`) to focus entirely on the globe. Designed with elegant frosted-glass (glassmorphism) components.
+- **Timeline**: Every place sits on a line along the bottom, ordered by date. Click one to fly there, or step to the previous and next stop from the details panel.
+- **Immersive Mode**: Press `H` (or the eye button) to hide the interface and focus entirely on the globe.
 
 ## 🔒 Admin Mode (Public Read-Only)
 
@@ -93,6 +94,8 @@ The Earth textures are derived from:
 - Moon: NASA Scientific Visualization Studio, CGI Moon Kit (LROC).
 - Stars: Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren).
 - Clouds: cloud map from the [three-globe](https://github.com/vasturiano/three-globe) examples.
+
+Fonts: [Inter](https://github.com/rsms/inter) and [Noto Serif SC](https://github.com/notofonts/noto-cjk), both under the SIL Open Font License 1.1, bundled through Fontsource.
 
 ## 🤝 Contributing
 
