@@ -1,7 +1,11 @@
 // Listing formats, rather than image/*, makes iPhones hand over HEIC photos as JPEG
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const HEIC = /^image\/hei[cf]$|\.hei[cf]$/i;
 const MAX_SIDE = 2048; // px; plenty for the details panel, and keeps backups manageable
 const QUALITY = 0.85;
+
+/** iPhone originals. Only Safari can read them, so they are always turned into JPEG. */
+export const isHeic = file => HEIC.test(file.type) || HEIC.test(file.name ?? '');
 
 /** Opens the file picker. Resolves to an empty list when the user cancels. */
 export function pickFiles({ accept, multiple = false }) {
@@ -16,12 +20,13 @@ export function pickFiles({ accept, multiple = false }) {
     });
 }
 
-/** Shrinks camera-sized photos. Rejects when the browser cannot read the image. */
-export async function shrinkPhoto(file) {
+/** Shrinks photos larger than `maxSide`. Rejects when the browser cannot read the image. */
+export async function shrinkPhoto(file, maxSide = MAX_SIDE) {
     const image = await createImageBitmap(file);
     try {
-        const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
-        if (scale === 1 || file.type === 'image/gif') return file; // a canvas would freeze an animation
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+        const mustConvert = isHeic(file);
+        if ((scale === 1 && !mustConvert) || file.type === 'image/gif') return file; // a canvas would freeze an animation
 
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(image.width * scale);
@@ -32,7 +37,8 @@ export async function shrinkPhoto(file) {
         context.imageSmoothingQuality = 'high';
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
-        return blob && blob.size < file.size ? blob : file;
+        if (!blob && mustConvert) throw new Error('Could not convert the photo');
+        return blob && (mustConvert || blob.size < file.size) ? blob : file;
     } finally {
         image.close();
     }

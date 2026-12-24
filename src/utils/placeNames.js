@@ -42,6 +42,23 @@ function findCity(name, position, rows) {
     return row && { zh: row[2], en: row[3] };
 }
 
+/** The listed city closest to a position, for when the map service cannot be reached. */
+export function nearestCity({ lat, lng }, language, rows) {
+    const shrink = Math.cos(lat * Math.PI / 180);
+    let best = null;
+    let bestDistance = NEARBY / 2;
+    rows.forEach(row => {
+        const distance = Math.hypot(row[0] - lat, (((row[1] - lng) % 360 + 540) % 360 - 180) * shrink);
+        if (distance < bestDistance) {
+            best = row;
+            bestDistance = distance;
+        }
+    });
+    if (!best) return null;
+    const names = { zh: best[2], en: best[3] };
+    return { name: names[language] || names.en, names };
+}
+
 const displayNames = {};
 const countryName = (code, language) => {
     displayNames[language] ??= new Intl.DisplayNames([language], { type: 'region', fallback: 'none' });
