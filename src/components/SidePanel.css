@@ -12,6 +12,11 @@
     animation: panelIn 0.6s cubic-bezier(0.19, 1, 0.22, 1);
 }
 
+/* Focused by the app when it opens, not a control to outline */
+.side-panel:focus-visible {
+    outline: none;
+}
+
 /* Fades into the scene like the memory details. The fade lets clicks through to the globe */
 .side-panel::before {
     content: '';

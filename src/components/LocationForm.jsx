@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
-import { parseDate } from '../utils/locations';
+import { parseDate, splitName } from '../utils/locations';
 import { tripOf } from '../utils/trips';
 import { storage } from '../storage';
 import SidePanel from './SidePanel';
@@ -45,6 +45,8 @@ export default function LocationForm({ location, trips, onClose, onSave }) {
     const [original] = useState(formData);
     const isSame = field => location && formData[field] === original[field];
     const years = original.year && !YEARS.includes(Number(original.year)) ? [...YEARS, Number(original.year)] : YEARS;
+
+    const tripSuggestion = [formData.year, splitName(formData.city).city].filter(Boolean).join(' ');
 
     const { tags } = useTags();
 
@@ -150,7 +152,7 @@ export default function LocationForm({ location, trips, onClose, onSave }) {
 
                 <div className="form-group">
                     <label>{t('trips.trip')}</label>
-                    <TripPicker value={formData.trip} onChange={trip => setFormData(prev => ({ ...prev, trip }))} trips={trips} />
+                    <TripPicker value={formData.trip} onChange={trip => setFormData(prev => ({ ...prev, trip }))} trips={trips} suggestion={tripSuggestion} />
                 </div>
 
                 <div className="form-group">
