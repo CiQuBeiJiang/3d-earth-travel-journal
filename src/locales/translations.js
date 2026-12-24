@@ -29,6 +29,7 @@ export const translations = {
             count: '{count} places still to visit',
             start: 'Where to next?',
             marker: 'To visit',
+            showOnGlobe: 'Show on the globe',
             empty: 'Add a place you dream of. It shows on the globe as an unlit ring, and lights up once you have been there.',
             place: 'Place',
             placePlaceholder: 'Where do you want to go?',
@@ -71,6 +72,11 @@ export const translations = {
                 off: 'Off',
                 thin: 'Thin',
                 thick: 'Thick'
+            },
+            wishes: {
+                title: 'Places to visit on the globe',
+                show: 'Show',
+                hide: 'Hide'
             },
             dataManagement: 'Data Management',
             exportBackup: 'Export Backup',
@@ -167,6 +173,7 @@ export const translations = {
             count: '还想去 {count} 个地方',
             start: '下一站想去哪里？',
             marker: '想去',
+            showOnGlobe: '在地球上显示',
             empty: '写下一个想去的地方。它会在地球上显示为一圈未点亮的光，去过之后再点亮。',
             place: '想去的地方',
             placePlaceholder: '想去哪里？',
@@ -209,6 +216,11 @@ export const translations = {
                 off: '关闭',
                 thin: '细',
                 thick: '粗'
+            },
+            wishes: {
+                title: '想去的光点',
+                show: '显示',
+                hide: '隐藏'
             },
             dataManagement: '数据管理',
             exportBackup: '导出备份',

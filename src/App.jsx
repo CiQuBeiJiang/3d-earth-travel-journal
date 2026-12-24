@@ -9,7 +9,7 @@ import ShortcutsPanel from './components/ShortcutsPanel';
 import Timeline from './components/Timeline';
 import WishPanel from './components/WishPanel';
 import { FontSizeProvider } from './contexts/FontSizeContext';
-import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
+import { GlobeSettingsProvider, useGlobeSettings } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { storage } from './storage';
@@ -45,6 +45,7 @@ function MainApp() {
 
   const { t, language } = useLanguage();
   const { tags } = useTags();
+  const { globeSettings } = useGlobeSettings();
 
   useEffect(() => {
     storage.getLocations()
@@ -84,9 +85,13 @@ function MainApp() {
   const markers = useMemo(() => visibleLocations.map(location => ({ ...location })), [visibleLocations]);
   const isWishing = openDialog === 'wishes' || openDialog === 'visited';
   // A journey or a tag is about places already visited
-  const showWishes = isWishing || (!journey && !currentTag);
-  const wishMarkers = useMemo(() => (showWishes ? wishes.map(wish => ({ ...wish })) : []), [showWishes, wishes]);
+  const showWishes = globeSettings.wishes === 'show' && (isWishing || (!journey && !currentTag));
   const openWish = (isWishing && wishes.find(wish => wish.id === openWishId)) || null;
+  // Turned off, only the one opened from the list still shows
+  const wishMarkers = useMemo(
+    () => wishes.filter(wish => showWishes || wish === openWish).map(wish => ({ ...wish })),
+    [showWishes, wishes, openWish]
+  );
 
   const selectedIndex = visibleLocations.findIndex(location => location.id === selectedId);
   const selected = visibleLocations[selectedIndex] || null;
