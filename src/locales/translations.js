@@ -73,6 +73,17 @@ export const translations = {
             delete: 'Remove from the list',
             deleteConfirm: 'Remove {city} from the places to visit?'
         },
+        search: {
+            title: 'Search',
+            placeholder: 'Titles, stories, places, trips',
+            hint: 'Place names can be in English or Chinese.',
+            clear: 'Clear',
+            oneResult: '1 result',
+            results: '{count} results',
+            nothing: 'Nothing found for “{query}”. Try fewer or other words.',
+            memories: 'Memories',
+            trips: 'Trips'
+        },
         settings: {
             title: 'Settings',
             language: 'Language',
@@ -149,6 +160,7 @@ export const translations = {
             tip: 'Tip: the globe looks best in full screen.',
             pauseRotation: 'Pause / Resume',
             spacebar: 'Space',
+            search: 'Search',
             closePanel: 'Close Details Panel',
             escape: 'ESC',
             toggleImmersive: 'Hide / Show Interface',
@@ -303,6 +315,17 @@ export const translations = {
             delete: '从清单里移除',
             deleteConfirm: '要把{city}从想去清单里移除吗？'
         },
+        search: {
+            title: '搜索',
+            placeholder: '搜标题、正文、地点或旅程',
+            hint: '地名用中文或英文都可以。',
+            clear: '清空',
+            oneResult: '找到 1 个结果',
+            results: '找到 {count} 个结果',
+            nothing: '没有找到“{query}”，换个词或少写几个字试试。',
+            memories: '记忆',
+            trips: '旅程'
+        },
         settings: {
             title: '系统设置',
             language: '界面语言',
@@ -379,6 +402,7 @@ export const translations = {
             tip: '提示：全屏下看地球效果更好。',
             pauseRotation: '暂停 / 恢复自转',
             spacebar: '空格 (Space)',
+            search: '搜索',
             closePanel: '关闭详情面板',
             escape: 'ESC',
             toggleImmersive: '隐藏 / 显示界面',

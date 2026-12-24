@@ -1,0 +1,142 @@
+.search-panel button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding-left: 14px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    transition: border-color 0.2s;
+}
+
+.search-box:focus-within {
+    border-color: var(--accent-color);
+}
+
+.search-box > svg {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 12px 12px 10px;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    /* Below 16px iOS zooms into the page */
+    font-size: max(16px, 1em);
+}
+
+.search-box input::placeholder {
+    color: var(--text-secondary);
+}
+
+.search-status {
+    margin: 14px 0 0 2px;
+    font-size: 0.88em;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.search-panel h3 {
+    margin: 26px 0 4px 2px;
+    font-size: 0.85em;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.search-panel ul {
+    list-style: none;
+}
+
+.search-panel li button {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    width: 100%;
+    padding: 14px 2px;
+    border: none;
+    background: none;
+    text-align: left;
+}
+
+.search-panel li + li button {
+    border-top: 1px solid var(--glass-border);
+}
+
+.search-words {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+
+.search-words strong {
+    font-family: var(--font-title);
+    font-size: 1.15em;
+    font-weight: 600;
+    line-height: 1.45;
+    transition: color 0.2s;
+}
+
+.search-panel li button:hover strong {
+    color: var(--accent-color);
+}
+
+.search-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    font-size: 0.85em;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.search-excerpt {
+    font-size: 0.92em;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.search-panel mark {
+    background: none;
+    color: var(--accent-color);
+}
+
+.search-panel li img {
+    flex-shrink: 0;
+    width: 76px;
+    height: 60px;
+    margin-top: 4px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+/* Phones: the keyboard covers the lower half, so the box and first results go on top */
+@media (max-width: 768px) {
+    .side-panel.search-panel {
+        top: 0;
+        height: 100%;
+        padding-top: 12px;
+    }
+
+    .side-panel.search-panel::before {
+        top: 0;
+        background: var(--panel-bg);
+    }
+}

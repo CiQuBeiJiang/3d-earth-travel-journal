@@ -35,3 +35,13 @@ export async function mapPhotos(location, replace) {
 
 /** HTML, tables and task lists would be lost in the editor; such text is edited as it is. */
 export const needsSource = text => /<\/?[a-z!][^>]*>|^\s*\|.*\||^\s*[-*+]\s+\[[ xX]\]|^\[[^\]]+\]:/im.test(text);
+
+/** The words of a Markdown text, for a short excerpt. */
+export const plainText = (markdown = '') => markdown
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*(?:#+|>|[-*+]|\d+\.)\s+/gm, '')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
