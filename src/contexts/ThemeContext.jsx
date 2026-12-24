@@ -5,9 +5,9 @@ const ThemeContext = createContext();
 export const useTheme = () => useContext(ThemeContext);
 
 export const ThemeProvider = ({ children }) => {
-    // Check local storage or default to 'sky'
+    // Check local storage or default to 'space'
     const [theme, setTheme] = useState(() => {
-        return localStorage.getItem('app-theme') || 'sky';
+        return localStorage.getItem('app-theme') || 'space';
     });
 
     const [fontSize, setFontSize] = useState(() => {
