@@ -55,7 +55,7 @@ export default function TripForm({ trip, locations, tripNames, onSave, onDisband
 
     return (
         <SidePanel title={t(trip ? 'trips.edit' : 'trips.new')} onClose={onClose} closeOnEscape={!hasChanged}>
-            <form onSubmit={handleSubmit}>
+            <form className="trip-form" onSubmit={handleSubmit}>
                 {suggestions.length > 0 && (
                     <div className="form-group">
                         <label>{t('trips.suggestions')}</label>
