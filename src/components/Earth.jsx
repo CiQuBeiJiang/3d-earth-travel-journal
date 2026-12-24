@@ -4,6 +4,7 @@ import { createEarth, SUN_IN_VIEW } from './earth/createEarth';
 import { createSky } from './earth/createSky';
 import { createMarkers } from './earth/createMarkers';
 import { createBorders } from './earth/createBorders';
+import { createRoute } from './earth/createRoute';
 import { createLandmarks, landmarkView } from './earth/createLandmarks';
 import { createVisitors } from './earth/createVisitors';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -12,7 +13,6 @@ import { useTags } from '../contexts/TagContext';
 
 const MARKER_ALTITUDE = 0.005;
 const NO_MARKERS = [];
-const arcColor = () => 'rgba(255, 194, 122, 0.95)';
 const ROTATION_SPEED = { stop: 0, slow: 0.3, medium: 0.7, fast: 1.8 };
 const FLAG_COLOR = '#ffb45e';
 const PHONE_WIDTH = 768;
@@ -36,13 +36,14 @@ function globeShift(layout, { width, height }) {
     return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
 }
 
-export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesChange, autoRotate = true, focusedLocation = null, layout = 'home' }) {
+export default function Earth({ markers, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, autoRotate = true, focusedLocation = null, layout = 'home' }) {
     const globeRef = useRef();
     const containerRef = useRef(null);
     const shiftRef = useRef(null);
     const [earth, setEarth] = useState(null);
     const [markerLayer, setMarkerLayer] = useState(null);
     const [borderLayer, setBorderLayer] = useState(null);
+    const [routeLayer, setRouteLayer] = useState(null);
     const [landmarkLayer, setLandmarkLayer] = useState(null);
     // Latest props for marker events, so the marker elements never need rebuilding for them
     const latest = useRef({});
@@ -81,8 +82,8 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
     }, []);
 
     useEffect(() => {
-        latest.current = { autoRotate, onMarkerClick };
-    }, [autoRotate, onMarkerClick]);
+        latest.current = { autoRotate, onMarkerClick, onMarkerHover };
+    }, [autoRotate, onMarkerClick, onMarkerHover]);
 
     // Update auto-rotate when prop changes
     useEffect(() => {
@@ -141,6 +142,10 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
         borders.load();
         setBorderLayer(borders);
 
+        const routeLines = createRoute({ radius: globe.getGlobeRadius() });
+        globe.scene().add(routeLines.group);
+        setRouteLayer(routeLines);
+
         const landmarks = createLandmarks({ radius: globe.getGlobeRadius(), sunInView: SUN_IN_VIEW });
         globe.scene().add(landmarks.group);
         setLandmarkLayer(landmarks);
@@ -149,9 +154,10 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
         globe.scene().add(visitors.group);
 
         const markerLights = createMarkers({
-            onSelect: location => latest.current.onMarkerClick(location),
-            onHover: hovering => {
-                globe.controls().autoRotate = !hovering && latest.current.autoRotate;
+            onSelect: (location, element) => latest.current.onMarkerClick(location, element),
+            onHover: (location, element, pointerType) => {
+                globe.controls().autoRotate = !location && latest.current.autoRotate;
+                if (pointerType === 'mouse') latest.current.onMarkerHover(location, element);
             }
         });
         const project = ({ lat, lng }) => globe.getScreenCoords(lat, lng, MARKER_ALTITUDE);
@@ -175,6 +181,7 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
             sky.update(camera, seconds);
             markerLights.layout(seconds, project);
             borders.update(camera, seconds);
+            routeLines.update(seconds);
             landmarks.update(camera, seconds);
             visitors.update(camera, seconds);
         };
@@ -184,6 +191,7 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
             instance.dispose();
             sky.dispose();
             borders.dispose();
+            routeLines.dispose();
             landmarks.dispose();
             visitors.dispose();
         };
@@ -196,6 +204,14 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
     useEffect(() => {
         borderLayer?.setStyle(borderStyle);
     }, [borderLayer, borderStyle]);
+
+    useEffect(() => {
+        routeLayer?.setRoute(route);
+    }, [routeLayer, route]);
+
+    useEffect(() => {
+        routeLayer?.setState(journeyStop, focusedLocation !== null);
+    }, [routeLayer, journeyStop, focusedLocation]);
 
     // Light up the countries that have memories
     useEffect(() => {
@@ -242,15 +258,6 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
                 htmlElementVisibilityModifier={markerVisibility}
                 htmlAltitude={MARKER_ALTITUDE}
                 htmlTransitionDuration={0}
-
-                // Time-lapse Journey Arcs
-                arcsData={arcs}
-                arcColor={arcColor}
-                arcDashLength={0.4}
-                arcDashGap={0.2}
-                arcDashAnimateTime={1500}
-                arcStroke={0.5}
-                arcAltitudeAutoScale={0.2}
             />
         </div>
     );

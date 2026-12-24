@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
 import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
 import LocationForm from './components/LocationForm';
+import PlacePreview from './components/PlacePreview';
 import SettingsPanel from './components/SettingsPanel';
 import ShortcutModal from './components/ShortcutModal';
 import Timeline from './components/Timeline';
@@ -11,7 +12,7 @@ import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { storage } from './storage';
-import { parseDate, sortByDate, splitName, withName } from './utils/locations';
+import { dateValue, parseDate, sortByDate, splitName, withName } from './utils/locations';
 import { loadCities, localizeName } from './utils/placeNames';
 import './App.css';
 
@@ -27,6 +28,7 @@ function MainApp() {
   const [isImmersive, setIsImmersive] = useState(false);
   const [countryCount, setCountryCount] = useState(0);
   const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'settings' | 'shortcuts'
+  const [preview, setPreview] = useState(null); // { location, anchor, isTouch }
   const [journey, setJourney] = useState(null); // { stops, index } while playing
 
   const [cities, setCities] = useState([]); // place names in both languages
@@ -69,9 +71,33 @@ function MainApp() {
 
   const select = useCallback(location => {
     setJourney(null);
+    setPreview(null);
     setSelectedId(location?.id ?? null);
   }, []);
   const deselect = useCallback(() => select(null), [select]);
+
+  const closePreview = useCallback(() => setPreview(null), []);
+  const showPreview = useCallback((location, anchor) => {
+    setPreview(location && location.id !== selectedId ? { location, anchor, isTouch: false } : null);
+  }, [selectedId]);
+
+  // Touch screens have no hover: the first tap shows the preview, tapping it or the place again opens it
+  const isTouch = useRef(false);
+  useEffect(() => {
+    const handlePointerDown = event => {
+      isTouch.current = event.pointerType === 'touch';
+      if (isTouch.current && !event.target.closest?.('.place-preview, .marker-button, .timeline-point')) setPreview(null);
+    };
+    window.addEventListener('pointerdown', handlePointerDown, true);
+    return () => window.removeEventListener('pointerdown', handlePointerDown, true);
+  }, []);
+  const pick = useCallback((location, anchor) => {
+    if (isTouch.current && selectedId === null && preview?.location.id !== location.id) {
+      setPreview({ location, anchor, isTouch: true });
+    } else {
+      select(location);
+    }
+  }, [select, selectedId, preview]);
 
   useEffect(() => {
     const handleKeyDown = event => {
@@ -117,6 +143,7 @@ function MainApp() {
   };
 
   const playJourney = () => {
+    setPreview(null);
     setJourney({ stops: visibleLocations, index: 0 });
     setSelectedId(visibleLocations[0].id);
   };
@@ -132,15 +159,11 @@ function MainApp() {
     return () => clearTimeout(timer);
   }, [journey]);
 
-  const routeArcs = useMemo(() => {
-    if (!journey) return [];
-    return journey.stops.slice(1, journey.index + 1).map((end, i) => ({
-      startLat: journey.stops[i].lat,
-      startLng: journey.stops[i].lng,
-      endLat: end.lat,
-      endLng: end.lng
-    }));
-  }, [journey]);
+  // In order of time, so places without a date only join while the journey plays
+  const route = useMemo(
+    () => journey?.stops ?? visibleLocations.filter(location => dateValue(location) !== null),
+    [journey?.stops, visibleLocations]
+  );
 
   const years = visibleLocations.map(location => parseDate(location.date)?.year).filter(Boolean);
   const from = years[0];
@@ -161,10 +184,12 @@ function MainApp() {
     <div className={className}>
       <Earth
         markers={markers}
-        arcs={routeArcs}
-        onMarkerClick={select}
+        route={route}
+        journeyStop={journey?.index ?? null}
+        onMarkerClick={pick}
+        onMarkerHover={showPreview}
         onCountriesChange={setCountryCount}
-        autoRotate={isRotating && !selected}
+        autoRotate={isRotating && !selected && !preview}
         focusedLocation={selected}
         layout={isImmersive ? 'full' : showDetails ? 'details' : 'home'}
       />
@@ -207,7 +232,8 @@ function MainApp() {
           activeTag={currentTag}
           onTagChange={tag => { setActiveTag(tag); deselect(); }}
           selectedId={selected?.id}
-          onSelect={select}
+          onSelect={pick}
+          onPreview={showPreview}
           isPlaying={journey !== null}
           onPlay={playJourney}
           onStop={() => setJourney(null)}
@@ -227,6 +253,17 @@ function MainApp() {
         }}
         onDelete={handleDeleteLocation}
       />
+
+      {preview && (openDialog === null || openDialog === 'settings') && (
+        <PlacePreview
+          key={preview.location.id}
+          location={preview.location}
+          anchor={preview.anchor}
+          isTouch={preview.isTouch}
+          onOpen={() => select(preview.location)}
+          onClose={closePreview}
+        />
+      )}
 
       {openDialog === 'form' && (
         <LocationForm onClose={() => setOpenDialog(null)} onSave={handleAddLocation} />
