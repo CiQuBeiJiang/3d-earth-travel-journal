@@ -1,14 +1,41 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Globe from 'react-globe.gl';
-import * as THREE from 'three';
-import { useTheme } from '../contexts/ThemeContext';
+import { createEarth, SUN_IN_VIEW } from './earth/createEarth';
+import { createSky } from './earth/createSky';
+import { createMarkers } from './earth/createMarkers';
+import { createBorders } from './earth/createBorders';
+import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 
-export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = true, resetCamera = false, focusedLocationId = null }) {
+const MARKER_ALTITUDE = 0.005;
+const NO_MARKERS = [];
+const arcColor = () => 'rgba(255, 194, 122, 0.95)';
+const PHONE_WIDTH = 768;
+const HALF_FOV = 25 * Math.PI / 180;
+
+/** Altitude that fits the whole globe, stepping back further on narrow screens. */
+function homeAltitude({ width, height }) {
+    const halfWidth = Math.atan(Math.tan(HALF_FOV) * width / height);
+    return Math.max(2.2, 1.08 / Math.sin(halfWidth) - 1);
+}
+
+/** How far to move the globe left and up, in pixels, so the interface does not cover it. */
+function globeShift(layout, { width, height }) {
+    if (layout === 'full') return [0, 0];
+    if (layout === 'home') return [0, height * 0.055];
+    return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
+}
+
+export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = true, focusedLocation = null, layout = 'home' }) {
     const globeRef = useRef();
-    const cloudsRef = useRef(null);
-    const ambientLightRef = useRef(null);
-    const { theme } = useTheme();
+    const containerRef = useRef(null);
+    const shiftRef = useRef(null);
+    const [earth, setEarth] = useState(null);
+    const [markerLayer, setMarkerLayer] = useState(null);
+    const [borderLayer, setBorderLayer] = useState(null);
+    // Latest props for marker events, so the marker elements never need rebuilding for them
+    const latest = useRef({});
+    const { language } = useLanguage();
     const { tags } = useTags();
     const [dimensions, setDimensions] = useState({
         width: window.innerWidth,
@@ -39,10 +66,12 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
                 controls.dampingFactor = 0.05;
             }
 
-            // Set initial camera position back a bit to see the whole earth
-            globeRef.current.pointOfView({ altitude: 2.2 }, 0);
         }
     }, []);
+
+    useEffect(() => {
+        latest.current = { autoRotate, onMarkerClick };
+    }, [autoRotate, onMarkerClick]);
 
     // Update auto-rotate when prop changes
     useEffect(() => {
@@ -54,221 +83,125 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         }
     }, [autoRotate]);
 
-    // Reset camera to global view when requested
+    // Fly to the opened place, or back out to the whole globe
+    const isMounted = useRef(false);
     useEffect(() => {
-        if (resetCamera && globeRef.current) {
-            globeRef.current.pointOfView({ altitude: 2.2 }, 1000);
-        }
-    }, [resetCamera]);
+        const home = homeAltitude(dimensions);
+        const target = focusedLocation
+            ? { lat: focusedLocation.lat, lng: focusedLocation.lng, altitude: home * 0.68 }
+            : { altitude: home };
+        globeRef.current.pointOfView(target, isMounted.current ? 1200 : 0);
+        isMounted.current = true;
+    }, [focusedLocation, dimensions]);
 
-    // Helper to apply lighting and cloud opacity based on theme
-    const applyThemeSettings = React.useCallback((currentTheme) => {
-        if (cloudsRef.current) {
-            // Hide clouds in space mode so they don't wash out the night lights
-            cloudsRef.current.material.opacity = currentTheme === 'space' ? 0 : 0.4;
-        }
-        if (ambientLightRef.current) {
-            // Significantly boost ambient light in space mode so the dark side and city lights are highly visible
-            // In sky mode, keep it lower so the directional sunlight creates realistic day/night cycles
-            ambientLightRef.current.intensity = currentTheme === 'space' ? 4.5 : 0.8;
-        }
-    }, []);
-
-    // Update settings when theme changes
     useEffect(() => {
-        applyThemeSettings(theme);
-    }, [theme, applyThemeSettings]);
+        shiftRef.current = { ...dimensions, target: globeShift(layout, dimensions) };
+    }, [layout, dimensions]);
 
-    // Enhance Earth Material and Add Clouds after a short delay to ensure Globe is ready
+    // Realistic surface, clouds and atmosphere. Built once.
     useEffect(() => {
-        let animationFrameId;
-        const initEnhancements = () => {
-            if (!globeRef.current) return;
+        const globe = globeRef.current;
+        if (!globe) return;
 
-            try {
-                // Enhance Earth Material (Specular Reflections & 3D Terrain Displacement)
-                const globeMaterial = globeRef.current.globeMaterial ? globeRef.current.globeMaterial() : null;
-                if (globeMaterial) {
-                    globeMaterial.bumpScale = 10;
+        const instance = createEarth({ radius: globe.getGlobeRadius() });
+        globe.scene().add(instance.group);
+        instance.load(globe.renderer());
 
-                    // True 3D Displacement (elevation)
-                    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/earth-topology.png`, texture => {
-                        globeMaterial.displacementMap = texture;
-                        globeMaterial.displacementScale = 3; // Adjust for mountain height intensity
-                        globeMaterial.displacementBias = -0.5; // Keeps sea level normal
-                    });
+        const sky = createSky({ sunInView: SUN_IN_VIEW });
+        globe.scene().add(sky.group);
+        sky.load(globe.renderer());
+        setEarth(instance);
 
-                    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/earth-water.png`, texture => {
-                        globeMaterial.specularMap = texture;
-                        globeMaterial.specular = new THREE.Color('grey');
-                        globeMaterial.shininess = 15;
-                    });
-                }
+        const borders = createBorders({
+            radius: globe.getGlobeRadius(),
+            container: containerRef.current,
+            highlight: instance.highlight
+        });
+        globe.scene().add(borders.group);
+        borders.load().catch(error => console.error('Failed to load borders:', error));
+        setBorderLayer(borders);
 
-                // Add Dynamic Cloud Layer using a realistic cloud texture
-                const CLOUDS_IMG_URL = `${import.meta.env.BASE_URL}textures/earth-clouds.png`;
-                new THREE.TextureLoader().load(CLOUDS_IMG_URL, cloudsTexture => {
-                    if (!globeRef.current) return;
-
-                    // react-globe.gl base radius is typically 100
-                    const radius = globeRef.current.getGlobeRadius ? globeRef.current.getGlobeRadius() : 100;
-
-                    const cloudMaterial = new THREE.MeshBasicMaterial({
-                        map: cloudsTexture,
-                        transparent: true,
-                        opacity: 0.4,
-                        blending: THREE.AdditiveBlending,
-                        depthWrite: false, // Prevents depth sorting issues with the transparent layer
-                        side: THREE.DoubleSide
-                    });
-
-                    const clouds = new THREE.Mesh(
-                        new THREE.SphereGeometry(radius * 1.02, 64, 64),
-                        cloudMaterial
-                    );
-
-                    const scene = globeRef.current.scene ? globeRef.current.scene() : null;
-                    if (scene) {
-                        scene.add(clouds);
-                        cloudsRef.current = clouds;
-
-                        // Create a custom ambient light to control brightness
-                        if (!ambientLightRef.current) {
-                            const light = new THREE.AmbientLight(0xffffff, 1.2);
-                            scene.add(light);
-                            ambientLightRef.current = light;
-                        }
-
-                        // Apply current theme settings immediately
-                        applyThemeSettings(theme);
-
-                        // Simple animation loop for clouds (rotate slightly faster than the earth for drift effect)
-                        const rotateClouds = () => {
-                            if (clouds) clouds.rotation.y += 0.00045 * Math.PI;
-                            animationFrameId = requestAnimationFrame(rotateClouds);
-                        };
-                        rotateClouds();
-                    }
-                });
-            } catch (e) {
-                console.error("Error enhancing globe:", e);
+        const markerLights = createMarkers({
+            onSelect: location => latest.current.onMarkerClick(location),
+            onHover: hovering => {
+                globe.controls().autoRotate = !hovering && latest.current.autoRotate;
             }
-        };
+        });
+        const project = ({ lat, lng }) => globe.getScreenCoords(lat, lng, MARKER_ALTITUDE);
+        setMarkerLayer(markerLights);
 
-        const timer = setTimeout(initEnhancements, 1000); // 1s delay to wait for three-globe internal init
+        // Runs right before each draw with that frame's camera, so light and sky never lag behind it
+        const scene = globe.scene();
+        const defaultHook = scene.onBeforeRender;
+        const shift = [...shiftRef.current.target];
+        let lastSeconds = performance.now() / 1000;
+        scene.onBeforeRender = (_renderer, _scene, camera) => {
+            const seconds = performance.now() / 1000;
+
+            const { width, height, target } = shiftRef.current;
+            const ease = 1 - Math.exp(-5 * (seconds - lastSeconds));
+            lastSeconds = seconds;
+            shift.forEach((value, i) => { shift[i] = value + (target[i] - value) * ease; });
+            camera.setViewOffset(width, height, shift[0], shift[1], width, height);
+
+            instance.update(camera, seconds);
+            sky.update(camera, seconds);
+            markerLights.layout(seconds, project);
+            borders.update(camera, seconds);
+        };
 
         return () => {
-            clearTimeout(timer);
-            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            scene.onBeforeRender = defaultHook;
+            instance.dispose();
+            sky.dispose();
+            borders.dispose();
         };
-    }, [theme, applyThemeSettings]);
+    }, []);
 
-    // Use rings data for markers to have a cool pulse effect
-    const ringData = useMemo(() => {
-        return markers.map(marker => ({
-            ...marker,
-            lat: marker.lat,
-            lng: marker.lng,
-            maxR: 4,      // Size of the pulse ring
-            propagationSpeed: 1.5,
-            repeatPeriod: 1000
-        }));
-    }, [markers]);
+    useEffect(() => {
+        borderLayer?.setLanguage(language);
+    }, [borderLayer, language]);
+
+    useEffect(() => {
+        markerLayer?.setFocused(focusedLocation?.id ?? null);
+    }, [markerLayer, focusedLocation]);
+
+    const markerElement = useCallback(
+        location => markerLayer.createElement(location, tags.find(tag => tag.id === location.tags?.[0])),
+        [markerLayer, tags]
+    );
+    const markerVisibility = useCallback(
+        (element, isVisible) => markerLayer.setVisible(element, isVisible),
+        [markerLayer]
+    );
 
     return (
-        <div style={{ width: '100%', height: '100%', cursor: 'grab', position: 'relative', zIndex: 5 }}>
+        <div ref={containerRef} style={{ width: '100%', height: '100%', cursor: 'grab', position: 'relative', zIndex: 5 }}>
             <Globe
                 ref={globeRef}
                 width={dimensions.width}
                 height={dimensions.height}
-                // Switch to 8k/4k earth textures based on theme
-                globeImageUrl={theme === 'space' ? `${import.meta.env.BASE_URL}textures/earth-night.jpg` : `${import.meta.env.BASE_URL}textures/earth-blue-marble.jpg`}
-                bumpImageUrl={`${import.meta.env.BASE_URL}textures/earth-topology.png`}
+                globeMaterial={earth?.surface}
+                globeCurvatureResolution={2}
+                showAtmosphere={false}
                 backgroundImageUrl=""
                 backgroundColor="rgba(0,0,0,0)"
 
-                // Atmosphere layer (Thicker/brighter logic based on theme)
-                atmosphereColor={theme === 'space' ? "rgba(164, 188, 255, 0.7)" : "rgba(135, 206, 235, 0.8)"}
-                atmosphereAltitude={theme === 'space' ? 0.25 : 0.25}
-
-                // Custom HTML elements as glowing pins
-                htmlElementsData={markers}
-                htmlElement={d => {
-                    const parent = document.createElement('div');
-                    parent.style.pointerEvents = 'none'; // Prevent parent from blocking clicks
-
-                    const el = document.createElement('div');
-                    el.style.pointerEvents = 'auto'; // allow inner to be clickable
-
-                    let iconContent = '📍';
-                    let bgColor = 'var(--accent-color)';
-
-                    if (d.tags && d.tags.length > 0) {
-                        const firstTag = tags.find(t => t.id === d.tags[0]);
-                        if (firstTag) {
-                            iconContent = firstTag.icon;
-                            bgColor = firstTag.color;
-                        }
-                    }
-
-                    const isFocused = focusedLocationId === d.id;
-
-                    el.innerHTML = `
-            <div style="
-              width: 32px; 
-              height: 32px; 
-              background-color: ${bgColor}; 
-              border-radius: 50%; 
-              border: 2px solid white;
-              box-shadow: 0 0 ${isFocused ? '30px' : '15px'} ${bgColor}${isFocused ? ', 0 0 10px white' : ''};
-              transform: ${isFocused ? 'scale(1.4)' : 'scale(1)'};
-              cursor: pointer;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              font-size: 16px;
-              transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-            ">${iconContent}</div>
-          `;
-
-                    el.onmouseenter = () => {
-                        if (isFocused) return;
-                        el.firstElementChild.style.transform = 'scale(1.4)';
-                        el.firstElementChild.style.boxShadow = `0 0 30px ${bgColor}, 0 0 10px white`;
-                        if (globeRef.current) globeRef.current.controls().autoRotate = false;
-                    };
-                    el.onmouseleave = () => {
-                        if (isFocused) return;
-                        el.firstElementChild.style.transform = 'scale(1)';
-                        el.firstElementChild.style.boxShadow = `0 0 15px ${bgColor}`;
-                        if (globeRef.current) globeRef.current.controls().autoRotate = autoRotate;
-                    };
-                    el.onclick = () => {
-                        // Re-center camera on the clicked point
-                        globeRef.current.pointOfView({ lat: d.lat, lng: d.lng, altitude: 1.5 }, 1200);
-                        onMarkerClick(d);
-                    };
-
-                    parent.appendChild(el);
-                    return parent;
-                }}
-                htmlAltitude={0.01}
+                // Points of light with place names
+                htmlElementsData={markerLayer ? markers : NO_MARKERS}
+                htmlElement={markerElement}
+                htmlElementVisibilityModifier={markerVisibility}
+                htmlAltitude={MARKER_ALTITUDE}
+                htmlTransitionDuration={0}
 
                 // Time-lapse Journey Arcs
                 arcsData={arcs}
-                arcColor={() => theme === 'space' ? "rgba(255, 255, 255, 0.8)" : "rgba(49, 130, 206, 0.8)"}
+                arcColor={arcColor}
                 arcDashLength={0.4}
                 arcDashGap={0.2}
                 arcDashAnimateTime={1500}
-                arcStroke={1.5}
+                arcStroke={0.5}
                 arcAltitudeAutoScale={0.2}
-
-                // Animated Rings at marker locations
-                ringsData={ringData}
-                ringColor={() => t => `rgba(100, 108, 255, ${Math.sqrt(1 - t)})`}
-                ringMaxRadius="maxR"
-                ringPropagationSpeed="propagationSpeed"
-                ringRepeatPeriod="repeatPeriod"
             />
         </div>
     );

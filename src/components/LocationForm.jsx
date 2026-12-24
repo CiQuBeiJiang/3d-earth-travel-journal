@@ -4,11 +4,15 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 import './LocationForm.css';
 
+const THIS_YEAR = new Date().getFullYear();
+const YEARS = Array.from({ length: THIS_YEAR - 1949 }, (_, i) => THIS_YEAR - i);
+
 export default function LocationForm({ onClose, onAddLocation }) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [formData, setFormData] = useState({
         city: '',
-        date: '',
+        year: String(THIS_YEAR),
+        month: String(new Date().getMonth() + 1),
         title: '',
         description: '', // This will be markdown
         tag: '', // Store selected tag ID
@@ -55,7 +59,7 @@ export default function LocationForm({ onClose, onAddLocation }) {
                 lat: parseFloat(data[0].lat),
                 lng: parseFloat(data[0].lon),
                 name: formData.city,
-                date: formData.date,
+                date: `${formData.year}-${formData.month.padStart(2, '0')}`,
                 title: formData.title,
                 description: formData.description,
                 tags: [formData.tag].filter(Boolean),
@@ -89,11 +93,24 @@ export default function LocationForm({ onClose, onAddLocation }) {
 
                     <div className="form-group">
                         <label>{t('locationForm.date')}</label>
-                        <input required type="text" name="date" value={formData.date} onChange={handleChange} placeholder={t('locationForm.datePlaceholder')} />
+                        <div className="date-selects">
+                            <select name="year" value={formData.year} onChange={handleChange} aria-label={t('locationForm.year')}>
+                                {YEARS.map(year => (
+                                    <option key={year} value={year}>{language === 'zh' ? `${year} 年` : year}</option>
+                                ))}
+                            </select>
+                            <select name="month" value={formData.month} onChange={handleChange} aria-label={t('locationForm.month')}>
+                                {Array.from({ length: 12 }, (_, i) => (
+                                    <option key={i} value={i + 1}>
+                                        {language === 'zh' ? `${i + 1} 月` : new Date(2000, i).toLocaleDateString('en-US', { month: 'long' })}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
 
                     <div className="form-group">
-                        <label>{t('locationForm.title')}</label>
+                        <label>{t('locationForm.travelogue')}</label>
                         <input required type="text" name="title" value={formData.title} onChange={handleChange} placeholder={t('locationForm.traveloguePlaceholder')} />
                     </div>
 
@@ -122,7 +139,7 @@ export default function LocationForm({ onClose, onAddLocation }) {
                                             border: '1px solid',
                                             borderColor: formData.tag === tag.id ? 'var(--accent-color)' : 'var(--glass-border)',
                                             background: formData.tag === tag.id ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                            color: formData.tag === tag.id ? 'white' : 'var(--text-primary)',
+                                            color: formData.tag === tag.id ? 'var(--on-accent)' : 'var(--text-primary)',
                                             cursor: 'pointer',
                                             transition: 'all 0.2s',
                                             boxShadow: formData.tag === tag.id ? `0 0 10px ${tag.color}60` : 'none'
@@ -144,9 +161,9 @@ export default function LocationForm({ onClose, onAddLocation }) {
                             style={{
                                 padding: '10px',
                                 background: 'rgba(255,255,255,0.1)',
-                                border: '1px dashed rgba(255,255,255,0.3)',
+                                border: '1px dashed var(--line)',
                                 borderRadius: '8px',
-                                color: 'white',
+                                color: 'var(--text-primary)',
                                 cursor: 'pointer',
                                 width: '100%',
                                 transition: 'background 0.2s'
