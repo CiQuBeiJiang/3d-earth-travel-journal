@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import Globe from 'react-globe.gl';
-import { createEarth } from './earth/createEarth';
+import { createEarth, SUN_IN_VIEW } from './earth/createEarth';
+import { createSky } from './earth/createSky';
 import { useTheme } from '../contexts/ThemeContext';
 import { useTags } from '../contexts/TagContext';
 
 export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = true, resetCamera = false, focusedLocationId = null }) {
     const globeRef = useRef();
+    const skyRef = useRef(null);
     const [earth, setEarth] = useState(null);
     const { theme } = useTheme();
     const { tags } = useTags();
@@ -68,20 +70,33 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         const instance = createEarth({ radius: globe.getGlobeRadius() });
         globe.scene().add(instance.group);
         instance.load(globe.renderer());
+
+        const sky = createSky({ sunInView: SUN_IN_VIEW });
+        globe.scene().add(sky.group);
+        sky.load(globe.renderer());
+        skyRef.current = sky;
         setEarth(instance);
 
-        let frameId;
-        const tick = (time) => {
-            instance.update(globe.camera(), time / 1000);
-            frameId = requestAnimationFrame(tick);
+        // Runs right before each draw with that frame's camera, so light and sky never lag behind it
+        const scene = globe.scene();
+        const defaultHook = scene.onBeforeRender;
+        scene.onBeforeRender = (_renderer, _scene, camera) => {
+            const seconds = performance.now() / 1000;
+            instance.update(camera, seconds);
+            sky.update(camera, seconds);
         };
-        frameId = requestAnimationFrame(tick);
 
         return () => {
-            cancelAnimationFrame(frameId);
+            scene.onBeforeRender = defaultHook;
             instance.dispose();
+            sky.dispose();
         };
     }, []);
+
+    // The starry sky belongs to the space theme only
+    useEffect(() => {
+        if (skyRef.current) skyRef.current.group.visible = theme === 'space';
+    }, [theme]);
 
     // Use rings data for markers to have a cool pulse effect
     const ringData = useMemo(() => {

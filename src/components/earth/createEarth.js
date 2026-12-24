@@ -2,23 +2,14 @@ import * as THREE from 'three';
 import {
     surfaceVertex, surfaceFragment, cloudFragment, atmosphereVertex, atmosphereFragment
 } from './shaders';
+import { loadTexture } from './loadTexture';
 
 const CLOUD_ALTITUDE = 0.006;
 const ATMOSPHERE_ALTITUDE = 0.11;
 const CLOUD_DRIFT = 0.00045; // 每秒转过的圈数
 
-const textureUrl = name => `${import.meta.env.BASE_URL}textures/${name}`;
-
-function loadTexture(name, { srgb = false, anisotropy = 1 } = {}) {
-    return new THREE.TextureLoader().loadAsync(textureUrl(name)).then(async texture => {
-        // 先在后台解码，避免替换高清贴图的那一帧卡顿
-        await texture.image.decode?.().catch(() => {});
-        if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.anisotropy = anisotropy;
-        return texture;
-    });
-}
+// 太阳固定在镜头左上方（相机坐标系），天空里的月球也用它打光
+export const SUN_IN_VIEW = new THREE.Vector3(-0.80, 0.34, 0.50).normalize();
 
 /**
  * 创建地表材质、云层和大气层。
@@ -117,18 +108,9 @@ export function createEarth({ radius = 100 } = {}) {
         await step('lightsMap', 'earth-lights-4k.jpg');
     }
 
-    const right = new THREE.Vector3();
-    const up = new THREE.Vector3();
-    const back = new THREE.Vector3();
-
     /** 每帧调用：太阳固定在镜头左上方，地球转动时各地依次经过白天和黑夜。 */
     function update(camera, seconds) {
-        camera.matrixWorld.extractBasis(right, up, back);
-        sunDirection.set(0, 0, 0)
-            .addScaledVector(right, -0.80)
-            .addScaledVector(up, 0.34)
-            .addScaledVector(back, 0.50)
-            .normalize();
+        sunDirection.copy(SUN_IN_VIEW).transformDirection(camera.matrixWorld);
 
         const turn = (seconds * CLOUD_DRIFT) % 1;
         // three-globe 把球面绕 Y 轴转了 -90°，云层用同样的朝向才能与地表对齐
