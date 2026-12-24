@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
+import BackupReminder from './components/BackupReminder';
 import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
-import LocationForm from './components/LocationForm';
 import PlacePreview from './components/PlacePreview';
 import SettingsPanel from './components/SettingsPanel';
 import ShortcutsPanel from './components/ShortcutsPanel';
@@ -12,9 +12,14 @@ import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { storage } from './storage';
+import { getBackupStatus, needsBackup } from './storage/backupStatus';
 import { parseDate, sortByDate, splitName, withName } from './utils/locations';
 import { loadCities, localizeName } from './utils/placeNames';
 import './App.css';
+
+// The editor is a quarter of the code, so the globe does not wait for it
+const loadLocationForm = () => import('./components/LocationForm');
+const LocationForm = lazy(loadLocationForm);
 
 const PLAY_STEP = 5500; // ms at each stop, including the flight there
 
@@ -29,6 +34,8 @@ function MainApp() {
   const [countryCount, setCountryCount] = useState(0);
   const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'settings' | 'shortcuts'
   const [preview, setPreview] = useState(null); // { location, anchor, isTouch }
+  const [backupStatus, setBackupStatus] = useState(getBackupStatus);
+  const [draftPlace, setDraftPlace] = useState(null); // where the memory being written is, for the globe to fly to
   const [journey, setJourney] = useState(null); // { stops, index } while playing
 
   const [cities, setCities] = useState([]); // place names in both languages
@@ -44,6 +51,11 @@ function MainApp() {
         setLoadFailed(true);
       })
       .finally(() => setIsLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    // Fetched ahead: once a newer version is online, this page could no longer get it
+    loadLocationForm().catch(error => console.error('Failed to load the editor:', error));
   }, []);
 
   useEffect(() => {
@@ -122,7 +134,10 @@ function MainApp() {
   // Show a change only once it is stored, so nothing on screen can vanish on reload
   const updateLocations = async newLocations => {
     const { success } = await storage.saveLocations(newLocations);
-    if (success) setLocations(newLocations);
+    if (success) {
+      setLocations(newLocations);
+      setBackupStatus(getBackupStatus());
+    }
     return success;
   };
 
@@ -176,7 +191,7 @@ function MainApp() {
   const isEditing = openDialog === 'form' || openDialog === 'edit';
   const showDetails = selected !== null && !isImmersive && !openDialog;
   const hasPanel = showDetails || openDialog !== null;
-  const className = ['app-container', hasPanel && 'has-details', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
+  const className = ['app-container', hasPanel && 'has-details', isEditing && 'is-writing', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
 
   return (
     <div className={className}>
@@ -187,8 +202,8 @@ function MainApp() {
         onMarkerClick={(location, anchor) => { if (!isEditing) pick(location, anchor); }}
         onMarkerHover={(location, anchor) => showPreview(isEditing ? null : location, anchor)}
         onCountriesChange={setCountryCount}
-        autoRotate={isRotating && !selected && !preview}
-        focusedLocation={selected}
+        autoRotate={isRotating && !selected && !draftPlace && !preview}
+        focusedLocation={draftPlace ?? selected}
         layout={isImmersive ? 'full' : hasPanel ? 'details' : 'home'}
       />
 
@@ -198,6 +213,10 @@ function MainApp() {
           {count > 0 && <p>{summary}</p>}
           {loadFailed && <p role="alert">{t('app.loadFailed')}</p>}
         </header>
+      )}
+
+      {!window.electronAPI && !isImmersive && !hasPanel && !journey && needsBackup(backupStatus) && (
+        <BackupReminder status={backupStatus} onChange={() => setBackupStatus(getBackupStatus())} />
       )}
 
       <div className="app-actions">
@@ -265,14 +284,21 @@ function MainApp() {
         />
       )}
 
-      {openDialog === 'form' && (
-        <LocationForm onClose={() => setOpenDialog(null)} onSave={handleAddLocation} />
-      )}
-      {openDialog === 'edit' && selected && (
-        <LocationForm location={locations.find(location => location.id === selected.id)} onClose={() => setOpenDialog(null)} onSave={handleEditLocation} />
-      )}
+      <Suspense fallback={null}>
+        {openDialog === 'form' && (
+          <LocationForm onClose={() => setOpenDialog(null)} onSave={handleAddLocation} onPlaceChange={setDraftPlace} />
+        )}
+        {openDialog === 'edit' && selected && (
+          <LocationForm
+            location={locations.find(location => location.id === selected.id)}
+            onClose={() => setOpenDialog(null)}
+            onSave={handleEditLocation}
+            onPlaceChange={setDraftPlace}
+          />
+        )}
+      </Suspense>
       {openDialog === 'settings' && (
-        <SettingsPanel onClose={() => setOpenDialog(null)} onShowShortcuts={() => setOpenDialog('shortcuts')} />
+        <SettingsPanel onClose={() => { setBackupStatus(getBackupStatus()); setOpenDialog(null); }} onShowShortcuts={() => setOpenDialog('shortcuts')} />
       )}
       {openDialog === 'shortcuts' && <ShortcutsPanel onClose={() => setOpenDialog('settings')} />}
     </div>

@@ -1,98 +1,43 @@
-.form-group {
-    margin-bottom: 20px;
-    display: flex;
-    flex-direction: column;
+/* Writing needs a wider column than reading */
+.app-container.is-writing {
+    --panel-width: min(760px, 56vw);
 }
 
-.form-group label {
-    font-size: 0.9rem;
-    font-weight: 500;
-    margin-bottom: 8px;
-    color: var(--text-secondary);
+.writing-panel {
+    padding-right: 44px;
 }
 
-.form-group input,
-.form-group select,
-.form-group textarea {
-    background: rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--glass-border);
-    padding: 12px;
-    border-radius: 8px;
-    color: var(--text-primary);
+.writing-panel header {
+    justify-content: flex-start;
+    gap: 14px;
+}
+
+.writing-panel h2 {
     font-family: inherit;
-    font-size: 1rem;
-}
-
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-    outline: none;
-    border-color: var(--accent-color);
-}
-
-.date-selects {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-}
-
-.form-group option {
-    background: var(--bg-color);
-}
-
-.form-group small {
-    margin-top: 6px;
+    font-size: 0.95em;
+    font-weight: 500;
     color: var(--text-secondary);
-    font-size: 0.75rem;
 }
 
-.photo-preview {
-    position: relative;
-    width: 72px;
-    height: 72px;
-    border-radius: 6px;
-    overflow: hidden;
-    background: var(--hover-bg);
-}
-
-.photo-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.photo-preview button {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    border: none;
-    border-bottom-left-radius: 6px;
-    background: rgba(0, 0, 0, 0.65);
-    color: #fff;
-    cursor: pointer;
+.side-panel-status {
+    font-size: 0.85em;
+    color: rgba(255, 255, 255, 0.55);
 }
 
 .submit-btn {
-    /* Always in reach, however long the form is */
-    position: sticky;
-    bottom: 0;
-    box-shadow: 0 8px 0 16px #05060d; /* hides the fields scrolling behind it */
-    width: 100%;
+    min-width: 84px;
+    min-height: 40px;
+    margin-left: auto;
+    padding: 0 22px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 20px;
     background: var(--accent-color);
     color: var(--on-accent);
-    border: none;
-    padding: 14px;
-    border-radius: 8px;
-    font-size: 1rem;
+    font: inherit;
     font-weight: 600;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
+    white-space: nowrap;
     cursor: pointer;
     transition: filter 0.2s;
 }
@@ -106,14 +51,352 @@
     cursor: not-allowed;
 }
 
-.error-message {
-    background: rgba(255, 60, 60, 0.1);
-    border: 1px solid rgba(255, 60, 60, 0.3);
-    color: #ff4a4a;
-    padding: 12px;
+.form-restored {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-bottom: 12px;
+    font-size: 0.88em;
+    color: var(--text-secondary);
+}
+
+.form-restored button {
+    border: none;
+    background: none;
+    color: var(--accent-color);
+    font: inherit;
+    cursor: pointer;
+}
+
+/* One slim row, so that writing without photos can start right away */
+.form-drop {
+    width: 100%;
+    min-height: 56px;
+    margin-bottom: 14px;
+    padding: 8px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    border: 1.5px dashed var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, min-height 0.2s;
+}
+
+.is-dragging .form-drop {
+    min-height: 180px;
+    justify-content: center;
+}
+
+.form-drop small {
+    font-size: 0.86em;
+    color: var(--text-secondary);
+}
+
+.form-drop svg {
+    color: var(--accent-color);
+}
+
+.form-drop:hover,
+.is-dragging .form-drop,
+.is-dragging .form-add-photo {
+    border-color: var(--accent-color);
+    background: rgba(255, 194, 122, 0.08);
+}
+
+.form-photos {
+    height: 232px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: 1fr 132px;
+    gap: 8px;
+}
+
+.form-cover,
+.form-thumb {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
     border-radius: 8px;
+    background: var(--hover-bg);
+}
+
+.form-photos img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.form-thumbs {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+}
+
+.form-thumb,
+.form-add-photo {
+    flex: 0 0 72px;
+}
+
+.form-thumb > button:first-child {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.form-add-photo {
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    background: none;
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+/* The way to add more stays in sight however many photos there are */
+.form-thumbs .form-add-photo {
+    position: sticky;
+    bottom: 0;
+    background-color: #0a0c15;
+}
+
+.form-photo-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    cursor: pointer;
+}
+
+.form-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     margin-bottom: 20px;
-    font-size: 0.9rem;
+}
+
+.form-meta button,
+.form-tags button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    padding: 7px 14px;
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.88em;
+    text-align: left;
+    cursor: pointer;
+}
+
+.form-meta svg {
+    flex: none;
+}
+
+.form-meta button:hover {
+    background: var(--hover-bg);
+}
+
+.form-meta .is-set,
+.form-tags [aria-pressed='true'] {
+    border-color: rgba(255, 194, 122, 0.5);
+    color: var(--accent-color);
+}
+
+.form-meta small {
+    font-size: 0.8em;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.form-field {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: -8px 0 20px;
+    padding: 12px;
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.form-date,
+.form-place {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.form-field select,
+.form-field input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.form-field select:disabled {
+    opacity: 0.5;
+}
+
+.form-field option {
+    background: var(--bg-color);
+}
+
+.form-field input:focus,
+.form-field select:focus {
+    outline: none;
+    border-color: var(--accent-color);
+}
+
+.form-small-button {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--hover-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.92em;
+    cursor: pointer;
+}
+
+.form-small-button:disabled {
+    opacity: 0.5;
+}
+
+.form-title {
+    width: 100%;
+    margin-bottom: 10px;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text-primary);
+    font-family: var(--font-title);
+    font-size: 2.3em;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.form-title::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.form-note {
+    margin-bottom: 8px;
+    font-size: 0.85em;
+    color: var(--text-secondary);
+}
+
+.form-source {
+    width: 100%;
+    min-height: 260px;
+    padding: 12px;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text-primary);
+    font: inherit;
+    line-height: 1.7;
+}
+
+/* Only one set of tools at a time */
+.writing-panel:has(.form-insert) .story-tools:not(.is-bar) {
+    visibility: hidden;
+}
+
+/* Choosing which photo goes into the text */
+.form-insert {
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    margin-top: 20px;
+    padding: 12px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    background: #1b1e2b;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.form-insert button {
+    flex: none;
+    width: 92px;
+    height: 68px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--hover-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.82em;
+    cursor: pointer;
+}
+
+.form-insert img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.form-insert .form-insert-new {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.form-insert .form-insert-close {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    background: none;
+}
+
+.error-message {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 120, 110, 0.35);
+    border-radius: 8px;
+    background: rgba(255, 80, 70, 0.12);
+    color: #ff9d94;
+    font-size: 0.9em;
+}
+
+.form-place .error-message {
+    width: 100%;
+    margin: 0;
 }
 
 .spinner {
@@ -121,11 +404,63 @@
 }
 
 @keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-
     to {
         transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 768px) {
+    .writing-panel {
+        padding-right: 8px;
+    }
+
+    /* While writing, the page takes the whole screen above the keyboard */
+    .writing-panel.is-full {
+        top: var(--visible-top, 0);
+        bottom: auto;
+        height: var(--visible-height, 100%);
+        padding-top: 8px;
+    }
+
+    .writing-panel.is-full::before {
+        top: 0;
+        background: #05060d;
+    }
+
+    .writing-panel.is-full .side-panel-scroll {
+        padding-bottom: 80px;
+    }
+
+    .writing-panel h2 {
+        display: none;
+    }
+
+    .form-photos {
+        height: 160px;
+        grid-template-columns: 1fr 88px;
+    }
+
+    .form-thumb,
+    .form-add-photo {
+        flex-basis: 48px;
+    }
+
+    .form-title {
+        font-size: 1.75em;
+    }
+
+    .form-insert {
+        bottom: -16px;
+    }
+
+    /* Anything under 16px makes iPhones zoom in on focus */
+    .form-field select,
+    .form-field input,
+    .story-photo input {
+        font-size: 16px;
+    }
+
+    .writing-panel:not(.is-full) .story-tools {
+        display: none;
     }
 }

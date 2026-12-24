@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     saveLocations: (locations) => ipcRenderer.invoke('save-locations', locations),
     getTags: () => ipcRenderer.invoke('get-tags'),
     saveTags: (tags) => ipcRenderer.invoke('save-tags', tags),
-    selectImages: () => ipcRenderer.invoke('select-images'),
+    savePhoto: (name, data) => ipcRenderer.invoke('save-photo', name, data),
     exportData: () => ipcRenderer.invoke('export-data'),
     importData: () => ipcRenderer.invoke('import-data')
 });

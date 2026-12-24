@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFontSize } from '../contexts/FontSizeContext';
 import { GLOBE_OPTIONS, useGlobeSettings } from '../contexts/GlobeSettingsContext';
 import { Download, Upload, Keyboard } from 'lucide-react';
 import { storage } from '../storage';
+import { getBackupStatus } from '../storage/backupStatus';
 import SidePanel from './SidePanel';
 
 function OptionRow({ label, options, value, onChange }) {
@@ -47,8 +48,15 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
     const { fontSize, setFontSize } = useFontSize();
     const { globeSettings, updateGlobeSetting } = useGlobeSettings();
 
+    const [exported, setExported] = useState(null); // { memories, photos } after a backup made here
+    const { backedUpAt } = getBackupStatus();
+    const lastBackup = backedUpAt
+        ? t('backup.last', { date: new Date(backedUpAt).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' }) })
+        : t('backup.never');
+
     const handleExport = async () => {
-        const { success, canceled } = await storage.exportData();
+        const { success, canceled, ...counts } = await storage.exportData();
+        if (success) setExported(counts);
         // In the browser the download itself is the confirmation
         if (success && window.electronAPI) window.alert(t('settings.exportDone'));
         else if (!success && !canceled) window.alert(t('settings.exportFailed'));
@@ -158,6 +166,11 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                         {t('settings.importBackup')}
                     </button>
                 </div>
+                {!window.electronAPI && (
+                    <p role="status" style={{ marginTop: '12px', fontSize: '0.9em', lineHeight: 1.6, color: exported || backedUpAt ? 'var(--text-primary)' : 'var(--accent-color)' }}>
+                        {exported ? t('backup.checked', exported) : lastBackup}
+                    </p>
+                )}
                 {!window.electronAPI && (
                     <p style={{ marginTop: '12px', fontSize: '0.85em', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
                         {t('settings.storedInBrowser')}
