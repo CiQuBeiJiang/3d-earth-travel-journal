@@ -45,17 +45,17 @@ export function createMarkers({ onSelect, onHover }) {
         element.append(button);
 
         const marker = { data, element, label, visible: true, side: 'right' };
-        button.addEventListener('pointerenter', () => {
+        button.addEventListener('pointerenter', event => {
             hovered = marker;
             lastLayout = -Infinity;
-            onHover(true);
+            onHover(data, button, event.pointerType);
         });
-        button.addEventListener('pointerleave', () => {
+        button.addEventListener('pointerleave', event => {
             hovered = null;
             lastLayout = -Infinity;
-            onHover(false);
+            onHover(null, null, event.pointerType);
         });
-        button.addEventListener('click', () => onSelect(data));
+        button.addEventListener('click', () => onSelect(data, button));
 
         markers.set(element, marker);
         applyFocus(marker);
@@ -93,7 +93,7 @@ export function createMarkers({ onSelect, onHover }) {
                 markers.delete(element);
                 if (hovered === marker) {
                     hovered = null;
-                    onHover(false);
+                    onHover(null, null, 'mouse');
                 }
                 return;
             }

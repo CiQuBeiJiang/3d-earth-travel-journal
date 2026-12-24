@@ -68,15 +68,19 @@ export default function LocationForm({ location, onClose, onSave }) {
 
         try {
             let position = location && { lat: location.lat, lng: location.lng };
+            let names = location?.names;
             if (!isSame('city')) {
                 // Forward Geocoding using free Nominatim API
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(formData.city)}&format=json&limit=1`);
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(formData.city)}&format=json&limit=1&namedetails=1`);
                 const data = await res.json();
 
                 if (!data || data.length === 0) {
                     throw new Error(t('locationForm.cityNotFound'));
                 }
                 position = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+                // Kept so the place can be shown in either language
+                const details = data[0].namedetails || {};
+                names = { zh: details['name:zh-Hans'] || details['name:zh'], en: details['name:en'] };
             }
 
             // Older memories may hold wording such as "2024年春", or several tags; keep what was not edited
@@ -88,6 +92,7 @@ export default function LocationForm({ location, onClose, onSave }) {
                 ...position,
                 id: location?.id ?? `loc-${Date.now()}`,
                 name: formData.city,
+                names,
                 date: isSameDate ? location.date : [formData.year, formData.month && formData.month.padStart(2, '0')].filter(Boolean).join('-'),
                 title: formData.title,
                 description: formData.description,
