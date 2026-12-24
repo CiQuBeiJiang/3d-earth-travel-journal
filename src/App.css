@@ -100,6 +100,15 @@
   background: var(--hover-bg);
 }
 
+.is-filming .app-actions {
+  display: none;
+}
+
+/* The film has its own words; the names return for its opening and end */
+.is-filming.is-at-stop .marker-label {
+  opacity: 0;
+}
+
 /* With the interface hidden, leave a faint way back */
 .is-immersive .icon-button:not(:hover, :focus-visible) {
   opacity: 0.3;

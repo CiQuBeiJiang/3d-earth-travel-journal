@@ -68,3 +68,18 @@ export function tripDates(stops, language) {
     const dates = stops.map(({ date }) => formatDate(date, language)).filter(Boolean);
     return [...new Set([dates[0], dates[dates.length - 1]])].filter(Boolean).join(' – ');
 }
+
+const EARTH_RADIUS = 6371; // km
+
+/** Kilometres in straight lines from stop to stop, rounded to what such a number can claim. */
+export function tripDistance(stops) {
+    const radians = Math.PI / 180;
+    const total = stops.slice(1).reduce((sum, to, i) => {
+        const from = stops[i];
+        const across = Math.sin((to.lat - from.lat) * radians / 2) ** 2
+            + Math.cos(from.lat * radians) * Math.cos(to.lat * radians) * Math.sin((to.lng - from.lng) * radians / 2) ** 2;
+        return sum + 2 * EARTH_RADIUS * Math.asin(Math.min(1, Math.sqrt(across)));
+    }, 0);
+    const step = total < 100 ? 1 : total < 1000 ? 10 : 100;
+    return Math.round(total / step) * step;
+}

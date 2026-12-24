@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pencil, Play } from 'lucide-react';
+import { Clapperboard, Pencil, Play } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { formatDate, splitName } from '../utils/locations';
 import { plainText } from '../utils/story';
@@ -35,7 +35,7 @@ function Stop({ stop, isLastOpened, onOpen }) {
 }
 
 /** A whole trip at a glance: every stop in order, each opening its memory. */
-export default function TripPanel({ trip, lastOpenedId, onOpenStop, onPlay, onEdit, onClose }) {
+export default function TripPanel({ trip, lastOpenedId, onOpenStop, onPlay, onWatch, onEdit, onClose }) {
     const { t, language } = useLanguage();
     const { name, stops } = trip;
 
@@ -55,12 +55,18 @@ export default function TripPanel({ trip, lastOpenedId, onOpenStop, onPlay, onEd
                 <span className="trip-dates">{tripDates(stops, language)}</span>
                 <span>{t(stops.length === 1 ? 'trips.oneStop' : 'trips.stops', { count: stops.length })}</span>
             </p>
-            {stops.length > 1 && (
-                <button type="button" className="trip-play" onClick={onPlay}>
-                    <Play size={16} fill="currentColor" />
-                    {t('trips.play')}
+            <div className="trip-plays">
+                {stops.length > 1 && (
+                    <button type="button" className="trip-play" onClick={onPlay}>
+                        <Play size={16} fill="currentColor" />
+                        {t('trips.play')}
+                    </button>
+                )}
+                <button type="button" className="trip-play" onClick={onWatch}>
+                    <Clapperboard size={16} />
+                    {t('film.open')}
                 </button>
-            )}
+            </div>
             <ol className="trip-stops">
                 {stops.map(stop => (
                     <Stop key={stop.id} stop={stop} isLastOpened={stop.id === lastOpenedId} onOpen={() => onOpenStop(stop)} />
