@@ -3,6 +3,7 @@ import { Eye, EyeOff, Search, Share2, SlidersHorizontal } from 'lucide-react';
 import BackupReminder, { SyncReminder } from './components/BackupReminder';
 import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
+import PhotoDrop from './components/PhotoDrop';
 import PlacePreview from './components/PlacePreview';
 import SearchPanel from './components/SearchPanel';
 import SettingsPanel from './components/SettingsPanel';
@@ -27,6 +28,8 @@ import './App.css';
 // The editor is a quarter of the code, so the globe does not wait for it
 const loadLocationForm = () => import('./components/LocationForm');
 const LocationForm = lazy(loadLocationForm);
+const loadPhotoImport = () => import('./components/PhotoImport');
+const PhotoImport = lazy(loadPhotoImport);
 
 const RESYNC_AFTER = 5 * 60 * 1000; // ms; how old the last look at the online copy may get
 
@@ -50,10 +53,12 @@ function MainApp() {
   const [isRotating, setIsRotating] = useState(true);
   const [isImmersive, setIsImmersive] = useState(false);
   const [countryCount, setCountryCount] = useState(0);
-  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'newTrip' | 'editTrip' | 'settings' | 'shortcuts' | 'share' | 'search' | 'wishes' | 'visited'
+  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'newTrip' | 'editTrip' | 'import' | 'settings' | 'shortcuts' | 'share' | 'search' | 'wishes' | 'visited'
   const [preview, setPreview] = useState(null); // { location, anchor, isTouch }
   const [backupStatus, setBackupStatus] = useState(getBackupStatus);
   const [draftPlace, setDraftPlace] = useState(null); // where the memory being written is, for the globe to fly to
+  const [importFiles, setImportFiles] = useState([]); // photos dropped on the globe
+  const [importStops, setImportStops] = useState(null); // the places found in them, for the globe to show
   const [journey, setJourney] = useState(null); // { stops, index } while playing
   const [route, setRoute] = useState([]); // stops of the latest journey; its arcs fade out after the end
   const [openTripName, setOpenTripName] = useState(null);
@@ -128,7 +133,7 @@ function MainApp() {
 
   useEffect(() => {
     // Fetched ahead: once a newer version is online, this page could no longer get it
-    loadLocationForm().catch(error => console.error('Failed to load the editor:', error));
+    Promise.all([loadLocationForm(), loadPhotoImport()]).catch(error => console.error('Failed to load the editor:', error));
   }, []);
 
   useEffect(() => {
@@ -178,6 +183,8 @@ function MainApp() {
     () => wishes.filter(wish => showWishes || wish === openWish).map(wish => ({ ...wish })),
     [showWishes, wishes, openWish]
   );
+
+  const lights = useMemo(() => (importStops ? [...wishMarkers, ...importStops] : wishMarkers), [wishMarkers, importStops]);
 
   const selectedIndex = visibleLocations.findIndex(location => location.id === selectedId);
   const selected = visibleLocations[selectedIndex] || null;
@@ -298,6 +305,21 @@ function MainApp() {
     select(location);
   };
 
+  const openImport = files => {
+    select(null);
+    setImportFiles(files);
+    setOpenDialog('import');
+  };
+
+  const handleImport = async newMemories => {
+    if (!await updateLocations([...locations, ...newMemories])) throw new Error(t('photoImport.saveFailed'));
+    setActiveTag(null); // the new places carry no tags
+    const names = new Set(newMemories.map(tripOf));
+    const [name] = names;
+    if (name && names.size === 1) showTrip(name);
+    else select(newMemories.length === 1 ? newMemories[0] : null);
+  };
+
   const handleEditLocation = async location => {
     const updated = locations.map(existing => (existing.id === location.id ? location : existing));
     if (!await updateLocations(updated)) throw new Error(t('locationForm.saveFailed'));
@@ -379,26 +401,26 @@ function MainApp() {
     : t(count === 1 ? 'app.onePlace' : 'app.places', { count });
   const summary = !from ? places : `${places}${t(from === to ? 'app.inYear' : 'app.yearRange', { from, to })}`;
 
-  const isEditing = ['form', 'edit', 'visited', 'newTrip', 'editTrip'].includes(openDialog);
+  const isEditing = ['form', 'edit', 'visited', 'newTrip', 'editTrip', 'import'].includes(openDialog);
   const showDetails = selected !== null && !isImmersive && !openDialog;
   const showTripPanel = openTrip !== null && selected === null && !isImmersive && !openDialog;
   const hasPanel = showDetails || showTripPanel || openDialog !== null;
-  const className = ['app-container', hasPanel && 'has-details', ['form', 'edit', 'visited'].includes(openDialog) && 'is-writing', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
+  const className = ['app-container', hasPanel && 'has-details', ['form', 'edit', 'visited', 'import'].includes(openDialog) && 'is-writing', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
 
   return (
     <div className={className}>
       <Earth
         ref={earthRef}
         markers={markers}
-        wishes={wishMarkers}
+        wishes={lights}
         route={route}
         journeyStop={journey?.index ?? null}
         onMarkerClick={(location, anchor) => { if (!isEditing) pick(location, anchor); }}
         onMarkerHover={(location, anchor) => showPreview(isEditing ? null : location, anchor)}
         onCountriesChange={setCountryCount}
-        autoRotate={isRotating && !selected && !openTrip && !openWish && !draftPlace && !preview}
+        autoRotate={isRotating && !selected && !openTrip && !openWish && !draftPlace && !importStops && !preview}
         focusedLocation={draftPlace ?? openWish ?? selected}
-        focusedTrip={openTrip?.stops}
+        focusedTrip={importStops ?? openTrip?.stops}
         layout={isImmersive ? 'full' : hasPanel ? 'details' : 'home'}
       />
 
@@ -478,6 +500,7 @@ function MainApp() {
             openTrip={openTrip?.name}
             onOpenTrip={name => { showTrip(name); setIsFromSearch(false); }}
             onNewTrip={canEdit ? () => { select(null); setOpenDialog('newTrip'); } : null}
+            onImport={canEdit ? () => openImport([]) : null}
             isPlaying={journey !== null}
             onPlay={playJourney}
             onStop={() => setJourney(null)}
@@ -552,7 +575,18 @@ function MainApp() {
             onPlaceChange={setDraftPlace}
           />
         )}
+        {openDialog === 'import' && (
+          <PhotoImport
+            files={importFiles}
+            tripNames={tripNames}
+            cities={cities}
+            onSave={handleImport}
+            onStopsChange={setImportStops}
+            onClose={() => setOpenDialog(null)}
+          />
+        )}
       </Suspense>
+      {canEdit && !loadFailed && !isEditing && <PhotoDrop onDrop={openImport} />}
       {(openDialog === 'newTrip' || (openDialog === 'editTrip' && openTrip)) && (
         <TripForm
           trip={openDialog === 'editTrip' ? openTrip : null}
