@@ -7,7 +7,7 @@ import './SidePanel.css';
  * Settings and forms, in the same place as the memory details. The globe stays
  * in view and can be moved while the panel is open.
  */
-export default function SidePanel({ ref, title, onClose, status, actions, className = '', children, ...events }) {
+export default function SidePanel({ ref, title, onClose, closeOnEscape = true, status, actions, className = '', children, ...events }) {
     const { t } = useLanguage();
     const panelRef = useRef(null);
 

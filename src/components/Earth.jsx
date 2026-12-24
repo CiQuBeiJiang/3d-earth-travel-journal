@@ -30,6 +30,31 @@ function placeView(place, dimensions) {
     return landmarkView(place, homeAltitude(dimensions) * 0.55, HALF_FOV);
 }
 
+/** The camera above the middle of a trip, just far enough to see all its stops. */
+function tripView(stops, dimensions, [left, up]) {
+    const radians = Math.PI / 180;
+    const units = stops.map(({ lat, lng }) => [
+        Math.cos(lat * radians) * Math.cos(lng * radians),
+        Math.cos(lat * radians) * Math.sin(lng * radians),
+        Math.sin(lat * radians)
+    ]);
+    const sum = [0, 1, 2].map(axis => units.reduce((total, unit) => total + unit[axis], 0));
+    const length = Math.hypot(...sum);
+    const center = length > 0.01 ? sum.map(value => value / length) : units[0]; // opposite sides of the Earth cancel out
+    const angle = Math.max(...units.map(unit => Math.acos(Math.min(1, unit.reduce((dot, value, axis) => dot + value * center[axis], 0)))));
+
+    // The part of the screen the panel leaves free, with a margin for the names
+    const free = Math.min(dimensions.width - 2 * left, dimensions.height - 2 * up);
+    const slope = Math.tan(HALF_FOV) * free / dimensions.height * 0.65;
+    const home = homeAltitude(dimensions);
+    const fitting = Math.cos(angle) + Math.sin(angle) / slope - 1;
+    return {
+        lat: Math.asin(center[2]) / radians,
+        lng: Math.atan2(center[1], center[0]) / radians,
+        altitude: angle > 1.2 ? home : Math.max(home * 0.4, Math.min(home, fitting))
+    };
+}
+
 /** How far to move the globe left and up, in pixels, so the interface does not cover it. */
 function globeShift(layout, { width, height }) {
     if (layout === 'full') return [0, 0];
@@ -37,7 +62,7 @@ function globeShift(layout, { width, height }) {
     return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
 }
 
-export default function Earth({ markers, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, autoRotate = true, focusedLocation = null, layout = 'home' }) {
+export default function Earth({ markers, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, autoRotate = true, focusedLocation = null, focusedTrip = null, layout = 'home' }) {
     const globeRef = useRef();
     const containerRef = useRef(null);
     const shiftRef = useRef(null);
@@ -101,15 +126,15 @@ export default function Earth({ markers, route, journeyStop = null, onMarkerClic
         globeRef.current.controls().autoRotateSpeed = ROTATION_SPEED[speed] * (direction === 'right' ? 1 : -1);
     }, [direction, speed]);
 
-    // Fly to the opened place, or back out to the whole globe
+    // Fly to the opened place or trip, or back out to the whole globe
     const isMounted = useRef(false);
     useEffect(() => {
-        const target = focusedLocation
-            ? placeView(focusedLocation, dimensions).pointOfView
-            : { altitude: homeAltitude(dimensions) };
+        let target = { altitude: homeAltitude(dimensions) };
+        if (focusedLocation) target = placeView(focusedLocation, dimensions).pointOfView;
+        else if (focusedTrip) target = tripView(focusedTrip, dimensions, globeShift('details', dimensions));
         globeRef.current.pointOfView(target, isMounted.current ? 1200 : 0);
         isMounted.current = true;
-    }, [focusedLocation, dimensions]);
+    }, [focusedLocation, focusedTrip, dimensions]);
 
     useEffect(() => {
         const [left, up] = globeShift(layout, dimensions);

@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, ImagePlus, Loader2, MapPin, Plus, Tag, X } from 'lucide-react';
+import { CalendarDays, ImagePlus, Loader2, MapPin, Plus, Route, Tag, X } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 import { storage } from '../storage';
 import { PHOTO_TYPES, pickFiles } from '../storage/photos';
 import { findPlace, nameOfPlace } from '../utils/geocode';
-import { formatDate, parseDate, tagLabel } from '../utils/locations';
+import { formatDate, parseDate, splitName, tagLabel } from '../utils/locations';
 import { readPhotoInfo } from '../utils/photoInfo';
 import { needsSource, remapPhotos } from '../utils/story';
+import { tripOf } from '../utils/trips';
 import SidePanel from './SidePanel';
 import StoryEditor from './StoryEditor';
+import TripPicker from './TripPicker';
 import './LocationForm.css';
 
 const DRAFT_DELAY = 600; // ms after the last change
@@ -24,6 +26,7 @@ function initialData(location) {
         title: location?.title || '',
         description: location?.description || '', // Markdown
         tags: location?.tags || [],
+        trip: tripOf(location),
         photos: location?.photos || [], // image URLs
         isFromPhotos: false
     };
@@ -164,13 +167,13 @@ function PhotoArea({ photos, isPhone, onAdd, onRemove, onMakeCover }) {
     );
 }
 
-function WritingPanel({ location, heading, draftKey, initial, isRestored, onClose, onStartOver, onSave, onPlaceChange }) {
+function WritingPanel({ location, trips, heading, draftKey, initial, isRestored, onClose, onStartOver, onSave, onPlaceChange }) {
     const { t, language } = useLanguage();
     const { tags } = useTags();
     const isPhone = usePhone();
     const [data, setData] = useState(initial);
     const [source, setSource] = useState(() => (needsSource(initial.description) ? initial.description : null));
-    const [open, setOpen] = useState(null); // 'date' | 'place' | 'tags' | 'photos'
+    const [open, setOpen] = useState(null); // 'date' | 'place' | 'trip' | 'tags' | 'photos'
     const [isWriting, setIsWriting] = useState(Boolean(initial.title || initial.description));
     const [isFinding, setIsFinding] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -324,7 +327,8 @@ function WritingPanel({ location, heading, draftKey, initial, isRestored, onClos
                 ...savedPlace,
                 ...content,
                 id: location?.id ?? `loc-${Date.now()}`,
-                title: content.title.trim()
+                title: content.title.trim(),
+                trip: content.trip?.trim() || undefined
             });
         } catch (saveError) {
             setError(saveError.message);
@@ -398,6 +402,10 @@ function WritingPanel({ location, heading, draftKey, initial, isRestored, onClos
                     {isFinding && !place ? <Loader2 className="spinner" size={15} /> : <MapPin size={15} />}
                     {place?.name || t(isFinding ? 'locationForm.finding' : 'locationForm.where')}
                 </button>
+                <button type="button" className={data.trip ? 'is-set' : ''} aria-expanded={open === 'trip'} onClick={() => toggle('trip')}>
+                    <Route size={15} />
+                    {data.trip || t('trips.trip')}
+                </button>
                 <button type="button" aria-expanded={open === 'tags'} onClick={() => toggle('tags')}>
                     <Tag size={15} />
                     {chosenTags.map(tag => tagLabel(tag, t)).join('、') || t('locationForm.tags')}
@@ -414,6 +422,17 @@ function WritingPanel({ location, heading, draftKey, initial, isRestored, onClos
             {open === 'place' && (
                 <div className="form-field">
                     <PlaceField value={place} onChange={next => { setError(null); setOpen(null); if (next !== place) change({ place: next }); }} />
+                </div>
+            )}
+            {open === 'trip' && (
+                <div className="form-field">
+                    <TripPicker
+                        value={data.trip || ''}
+                        onChange={trip => change({ trip })}
+                        trips={trips}
+                        suggestion={[parseDate(data.date)?.year, splitName(place?.name).city].filter(Boolean).join(' ')}
+                    />
+                    <button type="button" className="form-small-button" onClick={() => setOpen(null)}>{t('locationForm.done')}</button>
                 </div>
             )}
             {open === 'tags' && (
@@ -489,8 +508,11 @@ function WritingPanel({ location, heading, draftKey, initial, isRestored, onClos
     );
 }
 
-/** Writes a memory, or edits `location` when given one. An unfinished one is kept as a draft. */
-export default function LocationForm({ location, heading, onClose, onSave, onPlaceChange }) {
+/**
+ * Writes a memory, or edits `location` when given one. An unfinished one is kept as a draft.
+ * `trips` are the trip names in use.
+ */
+export default function LocationForm({ location, trips = [], heading, onClose, onSave, onPlaceChange }) {
     const { t } = useLanguage();
     const draftKey = location?.id ?? 'new';
     const [session, setSession] = useState(null); // { initial, isRestored, id }
@@ -520,6 +542,7 @@ export default function LocationForm({ location, heading, onClose, onSave, onPla
         <WritingPanel
             key={session.id}
             location={location}
+            trips={trips}
             heading={heading}
             draftKey={draftKey}
             initial={session.initial}
