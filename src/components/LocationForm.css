@@ -159,8 +159,9 @@
     border-radius: 8px;
     background: none;
     color: var(--text-secondary);
-    display: grid;
-    place-items: center;
+    display: flex; /* Safari leaves a grid in a button this tall at the top */
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
 }
 
