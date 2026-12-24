@@ -17,6 +17,7 @@ const NO_MARKERS = [];
 const ROTATION_SPEED = { stop: 0, slow: 0.3, medium: 0.7, fast: 1.8 };
 const DAMPING = 0.05;
 const FLAG_COLOR = '#ffb45e';
+const ARRIVAL = { from: 55, turn: 2400, rest: 4000 }; // degrees away at first, then ms to turn and to stay
 const PHONE_WIDTH = 768;
 const HALF_FOV = 25 * Math.PI / 180;
 
@@ -63,7 +64,7 @@ function globeShift(layout, { width, height }) {
     return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
 }
 
-export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, autoRotate = true, focusedLocation = null, focusedTrip = null, layout = 'home' }) {
+export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, arrival = null, onArrived, autoRotate = true, focusedLocation = null, focusedTrip = null, layout = 'home' }) {
     const globeRef = useRef();
     const containerRef = useRef(null);
     const shiftRef = useRef(null);
@@ -138,6 +139,25 @@ export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journe
         globeRef.current.pointOfView(target, isMounted.current ? 1200 : 0);
         isMounted.current = true;
     }, [focusedLocation, focusedTrip, dimensions]);
+
+    // On opening, turn to the latest place and rest there. Clearing `arrival` stops it at once.
+    useEffect(() => {
+        if (!arrival) return;
+        const { lat, lng } = arrival;
+        const turn = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : ARRIVAL.turn;
+        let start;
+        let frame;
+        const step = now => {
+            start ??= now; // not before the page is really on screen
+            const progress = Math.min(1, (now - start) / turn);
+            const left = (1 - progress) ** 3;
+            globeRef.current.pointOfView({ lat: lat * (1 - left * 0.5), lng: lng - ARRIVAL.from * left });
+            if (now - start < turn + ARRIVAL.rest) frame = requestAnimationFrame(step);
+            else onArrived();
+        };
+        frame = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(frame);
+    }, [arrival, onArrived]);
 
     useEffect(() => {
         const [left, up] = globeShift(layout, dimensions);

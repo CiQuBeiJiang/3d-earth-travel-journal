@@ -48,8 +48,11 @@
     color: var(--text-primary);
     font-size: 1.1em;
     font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 @keyframes place-preview-in {

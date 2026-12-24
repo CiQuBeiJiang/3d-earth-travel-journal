@@ -1,0 +1,58 @@
+[
+  {
+    "id": "chengdu-cn",
+    "lat": 30.5728,
+    "lng": 104.0668,
+    "name": "Chengdu, China",
+    "date": "2024-10",
+    "title": "看完熊猫，去吃麻婆豆腐",
+    "description": "早上去看熊猫，它抱着一根竹子躺在木架上，一吃就是半小时。中午的麻婆豆腐又麻又烫，配了两碗米饭。\n\n下午走进一条红墙夹道，两边全是竹子，外面的车声一下子就听不见了。",
+    "photos": [
+      "samples/chengdu-panda.jpg",
+      "samples/chengdu-mapo-tofu.jpg",
+      "samples/chengdu-red-wall.jpg"
+    ]
+  },
+  {
+    "id": "tokyo-jp",
+    "lat": 35.6762,
+    "lng": 139.6503,
+    "name": "Tokyo, Japan",
+    "date": "2023-04",
+    "title": "樱花开得正好",
+    "description": "沿着河边走，樱花刚好满开，风一吹就落进水里。后来去了明治神宫，穿过高高的木鸟居，城市的声音一下子远了。\n\n傍晚到秋叶原，招牌一层叠着一层，站在路口看了好久。",
+    "photos": [
+      "samples/tokyo-blossoms.jpg",
+      "samples/tokyo-meiji-shrine.jpg",
+      "samples/tokyo-akihabara.jpg"
+    ]
+  },
+  {
+    "id": "paris-fr",
+    "lat": 48.8566,
+    "lng": 2.3522,
+    "name": "Paris, France",
+    "date": "2022-09",
+    "title": "铁塔亮起来的那一刻",
+    "description": "白天在蒙马特的坡道上慢慢走，街道尽头能望见整座城市。傍晚在铁塔下等到亮灯，灯光闪起来的时候，周围的人都安静了。\n\n夜里绕去卢浮宫，金字塔映在水里，广场上几乎没有人。",
+    "photos": [
+      "samples/paris-eiffel.jpg",
+      "samples/paris-louvre.jpg",
+      "samples/paris-montmartre.jpg"
+    ]
+  },
+  {
+    "id": "newyork-us",
+    "lat": 40.7128,
+    "lng": -74.006,
+    "name": "New York, USA",
+    "date": "2022-12",
+    "title": "下雪的圣诞节",
+    "description": "早上的中央公园盖着一层薄雪，桥边几乎没有人。傍晚登上洛克菲勒中心的观景台，看着帝国大厦亮起灯来。\n\n下来以后去看圣诞灯饰，冻得直跺脚，又舍不得走。",
+    "photos": [
+      "samples/newyork-central-park.jpg",
+      "samples/newyork-skyline.jpg",
+      "samples/newyork-lights.jpg"
+    ]
+  }
+]
