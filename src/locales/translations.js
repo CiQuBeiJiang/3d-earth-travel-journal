@@ -24,6 +24,16 @@ export const translations = {
             undated: 'No date',
             empty: 'No memories yet. Start with your first place.'
         },
+        onThisDay: {
+            title: 'On this day',
+            dayOne: 'A year ago today, you were in {city}',
+            dayTwo: 'Two years ago today, you were in {city}',
+            dayMany: '{years} years ago today, you were in {city}',
+            monthOne: 'In {month}, you were in {city}',
+            monthTwo: 'In {month}, you were in {city}',
+            monthMany: 'In {month}, you were in {city}',
+            close: 'Not again today'
+        },
         trips: {
             trip: 'Trip',
             none: 'Not part of a trip',
@@ -168,6 +178,11 @@ export const translations = {
             },
             wishes: {
                 title: 'Places to visit on the globe',
+                show: 'Show',
+                hide: 'Hide'
+            },
+            onThisDay: {
+                title: 'On this day',
                 show: 'Show',
                 hide: 'Hide'
             },
@@ -343,6 +358,16 @@ export const translations = {
             undated: '未注明时间',
             empty: '还没有记忆，从第一个地方开始吧。'
         },
+        onThisDay: {
+            title: '往年今日',
+            dayOne: '去年的今天，你在{city}',
+            dayTwo: '两年前的今天，你在{city}',
+            dayMany: '{years} 年前的今天，你在{city}',
+            monthOne: '去年 {month} 月，你在{city}',
+            monthTwo: '两年前的 {month} 月，你在{city}',
+            monthMany: '{years} 年前的 {month} 月，你在{city}',
+            close: '今天不再提示'
+        },
         trips: {
             trip: '所属旅程',
             none: '不归入旅程',
@@ -487,6 +512,11 @@ export const translations = {
             },
             wishes: {
                 title: '想去的光点',
+                show: '显示',
+                hide: '隐藏'
+            },
+            onThisDay: {
+                title: '往年今日',
                 show: '显示',
                 hide: '隐藏'
             },

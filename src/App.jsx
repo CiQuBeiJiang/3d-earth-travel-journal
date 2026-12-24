@@ -3,6 +3,7 @@ import { Eye, EyeOff, Search, Share2, SlidersHorizontal } from 'lucide-react';
 import BackupReminder, { SyncReminder } from './components/BackupReminder';
 import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
+import OnThisDay from './components/OnThisDay';
 import PhotoDrop from './components/PhotoDrop';
 import PlacePreview from './components/PlacePreview';
 import SearchPanel from './components/SearchPanel';
@@ -18,7 +19,7 @@ import { FontSizeProvider } from './contexts/FontSizeContext';
 import { GlobeSettingsProvider, useGlobeSettings } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
-import { localizeSample } from './data/travelData';
+import { isUntouchedSample, localizeSample } from './data/travelData';
 import { storage } from './storage';
 import { getStatus, subscribe, syncNow } from './storage/account';
 import { getBackupStatus, needsBackup } from './storage/backupStatus';
@@ -194,6 +195,7 @@ function MainApp() {
     () => (currentTag ? allLocations.filter(location => location.tags?.includes(currentTag)) : allLocations),
     [allLocations, currentTag]
   );
+  const ownMemories = useMemo(() => allLocations.filter(location => !isUntouchedSample(location)), [allLocations]);
   const trips = useMemo(() => groupTrips(allLocations), [allLocations]);
   const tripNames = trips.map(({ name }) => name);
   // An open trip has the globe to itself; the timeline keeps showing everything
@@ -503,6 +505,16 @@ function MainApp() {
       {!isBare && !hasPanel && !journey && mode === 'owner' && sync?.state === 'failed' && <SyncReminder onRetry={syncNow} />}
 
       {showHint && count > 0 && !isBare && !hasPanel && !preview && <p className="app-hint">{t('app.hint')}</p>}
+
+      {canEdit && globeSettings.onThisDay === 'show' && !showHint && !isBare && !hasPanel && !journey && (
+        <OnThisDay
+          locations={ownMemories}
+          onOpen={location => {
+            setActiveTag(null); // it may not carry the current tag
+            select(location);
+          }}
+        />
+      )}
 
       <div className="app-actions">
         {!isImmersive && canSearch && (
