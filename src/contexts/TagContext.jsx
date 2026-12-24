@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import { storage } from '../storage';
 
 const TagContext = createContext();
@@ -9,11 +9,11 @@ export const useTags = () => useContext(TagContext);
 export const TagProvider = ({ children }) => {
     const [tags, setTags] = useState([]);
 
-    useEffect(() => {
-        storage.getTags()
-            .then(setTags)
-            .catch(error => console.error('Failed to load tags:', error));
-    }, []);
+    const loadTags = useCallback(() => storage.getTags()
+        .then(setTags)
+        .catch(error => console.error('Failed to load tags:', error)), []);
+
+    useEffect(() => { loadTags(); }, [loadTags]);
 
     const saveTags = (newTags) => {
         setTags(newTags);
@@ -30,7 +30,7 @@ export const TagProvider = ({ children }) => {
     };
 
     return (
-        <TagContext.Provider value={{ tags, addTag, deleteTag, saveTags }}>
+        <TagContext.Provider value={{ tags, addTag, deleteTag, saveTags, loadTags }}>
             {children}
         </TagContext.Provider>
     );

@@ -29,3 +29,14 @@ export default function BackupReminder({ status, onChange }) {
         </aside>
     );
 }
+
+/** The online copy could not be reached; what was written since is safe in this browser. */
+export function SyncReminder({ onRetry }) {
+    const { t } = useLanguage();
+    return (
+        <aside className="backup-reminder" role="status">
+            <p>{t('cloud.failed')}</p>
+            <button type="button" onClick={onRetry}>{t('cloud.retry')}</button>
+        </aside>
+    );
+}

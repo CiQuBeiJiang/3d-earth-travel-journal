@@ -212,10 +212,12 @@ export default function Timeline({
                             {tag ? tagLabel(tag, t) : t('timeline.all')}
                         </button>
                     ))}
-                    <button type="button" className="timeline-new-trip" onClick={onNewTrip}>
-                        <Route size={16} />
-                        {t('trips.new')}
-                    </button>
+                    {onNewTrip && (
+                        <button type="button" className="timeline-new-trip" onClick={onNewTrip}>
+                            <Route size={16} />
+                            {t('trips.new')}
+                        </button>
+                    )}
                 </div>
             )}
             <div className="timeline-row">
@@ -289,10 +291,12 @@ export default function Timeline({
                         ))}
                     </div>
                 </div>
-                <button type="button" className="timeline-add" onClick={onAdd} aria-label={t('app.addMemory')}>
-                    <Plus size={18} />
-                    <span>{t('app.addMemory')}</span>
-                </button>
+                {onAdd && (
+                    <button type="button" className="timeline-add" onClick={onAdd} aria-label={t('app.addMemory')}>
+                        <Plus size={18} />
+                        <span>{t('app.addMemory')}</span>
+                    </button>
+                )}
             </div>
         </div>
     );

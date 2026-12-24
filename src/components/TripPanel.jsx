@@ -45,7 +45,7 @@ export default function TripPanel({ trip, lastOpenedId, onOpenStop, onPlay, onEd
             className="trip-panel"
             onClose={onClose}
             closeOnEscape={false} // the app closes one level at a time
-            actions={(
+            actions={onEdit && (
                 <button type="button" className="icon-button" onClick={onEdit} title={t('trips.edit')} aria-label={t('trips.edit')}>
                     <Pencil size={18} />
                 </button>

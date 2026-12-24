@@ -1,0 +1,29 @@
+# Lives at .github/workflows/backup.yml in the private backup repository
+name: Back up Supabase
+
+on:
+  schedule:
+    - cron: '17 3,11,19 * * *' # also keeps a free project from being paused for lack of use
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node backup.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - run: |
+          git add -A data photos
+          git diff --cached --quiet && exit 0
+          git -c user.name='backup' -c user.email='backup@users.noreply.github.com' commit -m "Backup $(date -u +%F\ %H:%M)"
+          git push
