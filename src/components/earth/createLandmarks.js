@@ -5,7 +5,7 @@ import { landmarkFor } from './landmarkModels';
 const RAD = Math.PI / 180;
 const VIEW_TILT = 34; // degrees between the camera and the place, so models are seen from the side
 const MAX_CAMERA_LATITUDE = 80;
-const MODEL_SCALE = 0.022; // globe radii per model unit; models are about 10 units tall
+const MODEL_SCALE = 0.0185; // globe radii per model unit; models are about 10 units tall
 const BURIED = 12; // model units below ground before it rises
 const RISE_DELAY = 0.75; // seconds; the camera is most of the way there by then
 const RISE_TIME = 1.5;
