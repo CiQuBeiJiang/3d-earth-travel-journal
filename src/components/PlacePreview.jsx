@@ -11,7 +11,7 @@ const GAP = 14; // px between the card and what it belongs to
  * With a mouse it only shows on hover; on touch screens it is tapped to open the place.
  */
 export default function PlacePreview({ location, anchor, isTouch, onOpen, onClose }) {
-    const { language } = useLanguage();
+    const { t, language } = useLanguage();
     const cardRef = useRef(null);
     const [hasFailed, setHasFailed] = useState(false);
     const photo = !hasFailed && location.photos?.[0];
@@ -49,7 +49,11 @@ export default function PlacePreview({ location, anchor, isTouch, onOpen, onClos
                 {photo && <img src={photo} alt="" onError={() => setHasFailed(true)} />}
                 <span className="place-preview-text">
                     <strong>{location.title || splitName(location.name).city}</strong>
-                    <span>{[splitName(location.name).city, formatDate(location.date, language)].filter(Boolean).join(' · ')}</span>
+                    <span>
+                        {location.wish
+                            ? location.description || t('wishes.marker')
+                            : [splitName(location.name).city, formatDate(location.date, language)].filter(Boolean).join(' · ')}
+                    </span>
                 </span>
             </span>
         </Card>

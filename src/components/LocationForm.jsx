@@ -3,6 +3,7 @@ import { X, Loader2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 import { parseDate } from '../utils/locations';
+import { findPlace } from '../utils/geocode';
 import { storage } from '../storage';
 import SidePanel from './SidePanel';
 import './LocationForm.css';
@@ -34,8 +35,8 @@ function initialData(location) {
     };
 }
 
-/** Adds a memory, or edits `location` when given one. */
-export default function LocationForm({ location, onClose, onSave }) {
+/** Adds a memory, or edits `location` when given one. `heading` replaces the usual title. */
+export default function LocationForm({ location, heading, onClose, onSave }) {
     const { t, language } = useLanguage();
     const [formData, setFormData] = useState(() => initialData(location));
     const [original] = useState(formData);
@@ -70,17 +71,10 @@ export default function LocationForm({ location, onClose, onSave }) {
             let position = location && { lat: location.lat, lng: location.lng };
             let names = location?.names;
             if (!isSame('city')) {
-                // Forward Geocoding using free Nominatim API
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(formData.city)}&format=json&limit=1&namedetails=1`);
-                const data = await res.json();
-
-                if (!data || data.length === 0) {
-                    throw new Error(t('locationForm.cityNotFound'));
-                }
-                position = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-                // Kept so the place can be shown in either language
-                const details = data[0].namedetails || {};
-                names = { zh: details['name:zh-Hans'] || details['name:zh'], en: details['name:en'] };
+                const place = await findPlace(formData.city);
+                if (!place) throw new Error(t('locationForm.cityNotFound'));
+                position = { lat: place.lat, lng: place.lng };
+                names = place.names;
             }
 
             // Older memories may hold wording such as "2024年春", or several tags; keep what was not edited
@@ -111,7 +105,7 @@ export default function LocationForm({ location, onClose, onSave }) {
 
     return (
         <SidePanel
-            title={t(location ? 'locationForm.editTitle' : 'locationForm.title')}
+            title={heading ?? t(location ? 'locationForm.editTitle' : 'locationForm.title')}
             onClose={onClose}
             closeOnEscape={formData === original} // once something is typed, only the close button discards it
         >

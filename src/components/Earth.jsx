@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Globe from 'react-globe.gl';
 import { createEarth, SUN_IN_VIEW } from './earth/createEarth';
 import { createSky } from './earth/createSky';
@@ -37,7 +37,7 @@ function globeShift(layout, { width, height }) {
     return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
 }
 
-export default function Earth({ markers, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, autoRotate = true, focusedLocation = null, layout = 'home' }) {
+export default function Earth({ markers, wishes = NO_MARKERS, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, autoRotate = true, focusedLocation = null, layout = 'home' }) {
     const globeRef = useRef();
     const containerRef = useRef(null);
     const shiftRef = useRef(null);
@@ -233,9 +233,11 @@ export default function Earth({ markers, route, journeyStop = null, onMarkerClic
     const isPhone = dimensions.width <= PHONE_WIDTH;
     useEffect(() => {
         // The camera stays further out on phones
-        landmarkLayer?.setFocused(focusedLocation, flagColor, isPhone ? 1.4 : 1);
+        // Landmarks and flags are for places already visited
+        landmarkLayer?.setFocused(focusedLocation?.wish ? null : focusedLocation, flagColor, isPhone ? 1.4 : 1);
     }, [landmarkLayer, focusedLocation, flagColor, isPhone]);
 
+    const lights = useMemo(() => [...markers, ...wishes], [markers, wishes]);
     const markerElement = useCallback(
         location => markerLayer.createElement(location, tags.find(tag => tag.id === location.tags?.[0])),
         [markerLayer, tags]
@@ -258,7 +260,7 @@ export default function Earth({ markers, route, journeyStop = null, onMarkerClic
                 backgroundColor="rgba(0,0,0,0)"
 
                 // Points of light with place names
-                htmlElementsData={markerLayer ? markers : NO_MARKERS}
+                htmlElementsData={markerLayer ? lights : NO_MARKERS}
                 htmlElement={markerElement}
                 htmlElementVisibilityModifier={markerVisibility}
                 htmlAltitude={MARKER_ALTITUDE}
