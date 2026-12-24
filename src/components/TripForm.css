@@ -1,0 +1,104 @@
+.trip-suggestion {
+    display: grid;
+    gap: 2px;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.trip-suggestion:hover {
+    border-color: var(--accent-color);
+}
+
+.trip-suggestion strong {
+    font-weight: 500;
+}
+
+.trip-suggestion span {
+    font-size: 0.85em;
+    color: var(--text-secondary);
+}
+
+.trip-choices {
+    margin-bottom: 16px;
+    border: none;
+}
+
+.trip-choices legend {
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.trip-choices label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 0;
+    cursor: pointer;
+}
+
+.trip-choices input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent-color);
+    cursor: inherit;
+}
+
+.trip-choice-photo {
+    flex: none;
+    width: 64px;
+    height: 48px;
+    border-radius: 4px;
+    background: var(--hover-bg) center / cover;
+}
+
+.trip-choice-text {
+    min-width: 0;
+    display: grid;
+    overflow-wrap: anywhere;
+}
+
+.trip-choice-text strong {
+    font-weight: 500;
+}
+
+.trip-choice-text span {
+    font-size: 0.85em;
+    color: var(--text-secondary);
+}
+
+.trip-disband {
+    min-height: 44px;
+    margin-bottom: 12px;
+    border: none;
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.9em;
+    cursor: pointer;
+}
+
+.trip-disband:hover {
+    color: var(--text-primary);
+}
+
+/* Errors stay next to the button, however long the list is */
+.trip-save {
+    position: sticky;
+    bottom: 0;
+}
+
+.trip-save .error-message {
+    margin-bottom: 8px;
+    background: #2a0d12;
+}

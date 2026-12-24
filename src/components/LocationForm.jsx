@@ -3,8 +3,10 @@ import { X, Loader2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 import { parseDate } from '../utils/locations';
+import { tripOf } from '../utils/trips';
 import { storage } from '../storage';
 import SidePanel from './SidePanel';
+import TripPicker from './TripPicker';
 import './LocationForm.css';
 
 const THIS_YEAR = new Date().getFullYear();
@@ -19,6 +21,7 @@ function initialData(location) {
             title: '',
             description: '', // This will be markdown
             tag: '', // Store selected tag ID
+            trip: '',
             photos: [] // Array of image URLs
         };
     }
@@ -30,12 +33,13 @@ function initialData(location) {
         title: location.title || '',
         description: location.description || '',
         tag: location.tags?.[0] || '',
+        trip: tripOf(location),
         photos: location.photos || []
     };
 }
 
-/** Adds a memory, or edits `location` when given one. */
-export default function LocationForm({ location, onClose, onSave }) {
+/** Adds a memory, or edits `location` when given one. `trips` are the trip names in use. */
+export default function LocationForm({ location, trips, onClose, onSave }) {
     const { t, language } = useLanguage();
     const [formData, setFormData] = useState(() => initialData(location));
     const [original] = useState(formData);
@@ -97,6 +101,7 @@ export default function LocationForm({ location, onClose, onSave }) {
                 title: formData.title,
                 description: formData.description,
                 tags: [formData.tag, ...otherTags].filter(Boolean),
+                trip: formData.trip.trim() || undefined,
                 photos: formData.photos
             };
 
@@ -141,6 +146,11 @@ export default function LocationForm({ location, onClose, onSave }) {
                             ))}
                         </select>
                     </div>
+                </div>
+
+                <div className="form-group">
+                    <label>{t('trips.trip')}</label>
+                    <TripPicker value={formData.trip} onChange={trip => setFormData(prev => ({ ...prev, trip }))} trips={trips} />
                 </div>
 
                 <div className="form-group">
