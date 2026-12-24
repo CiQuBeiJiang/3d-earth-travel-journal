@@ -1,0 +1,43 @@
+.backup-reminder {
+    position: absolute;
+    top: 142px;
+    left: 40px;
+    z-index: 10;
+    max-width: 230px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 0.88em;
+    line-height: 1.5;
+    text-shadow: var(--text-shadow);
+    animation: fadeIn 0.5s ease-out;
+}
+
+.backup-reminder p {
+    width: 100%;
+    color: var(--text-secondary);
+}
+
+.backup-reminder button {
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: var(--accent-color);
+    font: inherit;
+    cursor: pointer;
+}
+
+.backup-reminder .is-quiet {
+    color: var(--text-secondary);
+}
+
+.backup-reminder button:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .backup-reminder {
+        top: 122px;
+        left: 20px;
+    }
+}

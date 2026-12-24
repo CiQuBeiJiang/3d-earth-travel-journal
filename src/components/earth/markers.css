@@ -119,6 +119,76 @@
     transform: translate(-50%, -50%);
 }
 
+/* A place still to visit: an unlit ring in cool moonlight, breathing slowly */
+.marker.is-wish .marker-light {
+    width: 10px;
+    height: 10px;
+    margin: -5px;
+    background-color: rgba(6, 10, 22, 0.45);
+    box-shadow:
+        0 0 0 1.5px var(--wish-light),
+        0 0 0 2.5px rgba(0, 0, 0, 0.35);
+}
+
+.marker.is-wish .marker-light::before {
+    background: radial-gradient(circle, transparent 5px, var(--wish-light) 6px, transparent 62%);
+    opacity: 0.3;
+    animation: wish-breathe 4s ease-in-out infinite;
+}
+
+.marker.is-wish .marker-label {
+    color: #dce8ff;
+}
+
+.marker.is-chosen .marker-light {
+    transform: scale(1.35);
+}
+
+@keyframes wish-breathe {
+    50% {
+        opacity: 0.7;
+    }
+}
+
+/* The moment it becomes a memory */
+.marker.is-lighting .marker-button::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 120px;
+    height: 120px;
+    margin: -60px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff, var(--marker-color) 12%, transparent 65%);
+    opacity: 0;
+    pointer-events: none;
+    animation: marker-lighting 1.8s ease-out 0.3s;
+}
+
+@keyframes marker-lighting {
+    from {
+        opacity: 0;
+        transform: scale(0.1);
+    }
+
+    25% {
+        opacity: 0.95;
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(1.6);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marker.is-wish .marker-light::before,
+    .marker.is-lighting .marker-button::before {
+        animation: none;
+    }
+}
+
 /* Larger touch target without moving the light or the name */
 @media (pointer: coarse) {
     .marker-button {

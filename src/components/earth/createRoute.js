@@ -88,10 +88,18 @@ export function createRoute({ radius }) {
         });
     }
 
+    /** Every arc at once, for a still picture. */
+    function showAll() {
+        arcs.forEach(({ line }) => {
+            line.material.opacity = OPACITY;
+            line.visible = true;
+        });
+    }
+
     function dispose() {
         clear();
         group.removeFromParent();
     }
 
-    return { group, setRoute, setStop, update, dispose };
+    return { group, setRoute, setStop, showAll, update, dispose };
 }
