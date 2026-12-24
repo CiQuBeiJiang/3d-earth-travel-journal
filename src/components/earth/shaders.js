@@ -32,6 +32,7 @@ uniform vec3 sunDirection;
 uniform float cloudOffset;
 uniform float relief;
 uniform sampler2D highlightMap;
+uniform sampler2D visitedMap;
 uniform vec4 highlightArea;
 uniform float highlightStrength;
 varying vec2 vUv;
@@ -89,6 +90,10 @@ void main() {
   float rim = 1.0 - max(dot(N, V), 0.0);
   vec3 haze = mix(vec3(0.55, 0.24, 0.12), vec3(0.20, 0.46, 0.95), smoothstep(-0.04, 0.20, sun));
   color = mix(color, haze * 0.95, daylight * (0.03 + 0.60 * pow(rim, 3.8)));
+
+  // 去过的国家：一层淡淡的暖金色，夜面压暗，免得盖过城市灯光
+  float visited = texture2D(visitedMap, vUv).r;
+  color = mix(color, vec3(1.0, 0.60, 0.22) * mix(0.35, 1.0, daylight), visited * 0.22);
 
   // 鼠标指到的国家：叠一层很薄的暖光
   vec2 highlightUv = (vUv - highlightArea.xy) / (highlightArea.zw - highlightArea.xy);

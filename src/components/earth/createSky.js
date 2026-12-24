@@ -69,12 +69,23 @@ function createStarGeometry() {
     return geometry;
 }
 
+// 长度单位是地球半径；数组依次对应竖屏和横屏
+const MOON = {
+    radius: 0.1,
+    period: 180, // 秒
+    startAngle: 1.9, // 打开页面时在地球右后方
+    width: [1.45, 1.8],
+    depth: 1.2,
+    tilt: 0.5,
+    roll: [-1.05, -0.3]
+};
+
 /**
  * 深空背景：银河、恒星和月球。
  * 全部直接在相机坐标系里绘制：转动地球时，天空沿银河的方向滑动，
  * 这样无论看向哪里，画面里始终有银河，不会转到一片空白。
  */
-export function createSky({ sunInView }) {
+export function createSky({ sunInView, earthRadius }) {
     const skyRotation = { value: new THREE.Matrix3() };
     const time = { value: 0 };
     const group = new THREE.Group();
@@ -116,9 +127,9 @@ export function createSky({ sunInView }) {
         new THREE.ShaderMaterial({
             uniforms: {
                 map: { value: null },
-                center: { value: new THREE.Vector2(0.64, -0.46) },
-                radius: { value: 0.062 },
-                sway: { value: 0 },
+                center: { value: new THREE.Vector3() },
+                radius: { value: earthRadius * MOON.radius },
+                opacity: { value: 1 },
                 sunInView: { value: sunInView }
             },
             vertexShader: moonVertex,
@@ -164,7 +175,34 @@ export function createSky({ sunInView }) {
         rotation.multiply(step.makeRotationZ(BAND_TILT));
         rotation.multiply(step.makeRotationY(-longitude));
         skyRotation.value.setFromMatrix4(rotation);
-        moon.material.uniforms.sway.value = Math.sin(longitude) * 0.05;
+        moveMoon(camera, seconds);
+    }
+
+    /**
+     * 月球绕地球慢慢转，轨道相对镜头固定：从地球前面由左向右经过，再从背后绕回来。
+     * 距离和大小按画面需要缩放过，不是真实比例。
+     */
+    function moveMoon(camera, seconds) {
+        const angle = MOON.startAngle + (seconds / MOON.period) * Math.PI * 2;
+        const isPortrait = camera.aspect < 1;
+        const width = isPortrait ? MOON.width[0] : MOON.width[1];
+        const roll = isPortrait ? MOON.roll[0] : MOON.roll[1];
+        const along = Math.sin(angle) * width;
+        const across = -Math.cos(angle) * MOON.tilt;
+        const toward = Math.cos(angle) * MOON.depth;
+
+        const distance = camera.position.length() / earthRadius;
+        const { center, opacity } = moon.material.uniforms;
+        center.value.set(
+            along * Math.cos(roll) - across * Math.sin(roll),
+            along * Math.sin(roll) + across * Math.cos(roll),
+            toward - distance
+        ).multiplyScalar(earthRadius);
+
+        // 在前半圈时画在云层和国界线之上，在后半圈时被地球和大气挡住
+        moon.renderOrder = toward > 0 ? 5 : -4;
+        // 镜头拉得很近时淡出，避免月球突然占满画面
+        opacity.value = THREE.MathUtils.smoothstep(distance - toward, 0.8, 1.2);
     }
 
     function dispose() {

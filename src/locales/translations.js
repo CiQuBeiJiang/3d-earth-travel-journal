@@ -1,10 +1,13 @@
 export const translations = {
     en: {
         app: {
-            title: 'My Travel ',
-            titleHighlight: 'Log',
+            title: 'Huanji',
             onePlace: '{count} place',
             places: '{count} places',
+            oneCity: '{count} city',
+            cities: '{count} cities',
+            oneCountry: '{count} country or region, ',
+            countries: '{count} countries and regions, ',
             yearRange: ', {from} to {to}',
             inYear: ', {from}',
             addMemory: 'Add Memory',
@@ -29,11 +32,23 @@ export const translations = {
                 medium: 'Medium',
                 large: 'Large'
             },
-            rotation: { // Restructured from rotation, rotAlways, rotIdle, rotNever
-                title: 'Globe Rotation',
-                always: 'Always Spin',
-                idle: 'Spin When Idle',
-                never: 'Never Spin'
+            direction: {
+                title: 'Rotation direction',
+                right: 'To the right',
+                left: 'To the left'
+            },
+            speed: {
+                title: 'Rotation speed',
+                stop: 'Stopped',
+                slow: 'Slow',
+                medium: 'Medium',
+                fast: 'Fast'
+            },
+            borders: {
+                title: 'Country borders',
+                off: 'Off',
+                thin: 'Thin',
+                thick: 'Thick'
             },
             dataManagement: 'Data Management',
             exportBackup: 'Export Backup',
@@ -55,6 +70,7 @@ export const translations = {
         },
         shortcuts: {
             title: 'Keyboard Shortcuts',
+            tip: 'Tip: the globe looks best in full screen.',
             pauseRotation: 'Pause / Resume',
             spacebar: 'Space',
             closePanel: 'Close Details Panel',
@@ -96,10 +112,13 @@ export const translations = {
     },
     zh: {
         app: {
-            title: '我的旅行',
-            titleHighlight: '日志',
+            title: '寰迹',
             onePlace: '{count} 个地方',
             places: '{count} 个地方',
+            oneCity: '{count} 座城市',
+            cities: '{count} 座城市',
+            oneCountry: '{count} 个国家和地区，',
+            countries: '{count} 个国家和地区，',
             yearRange: '，{from} 至 {to}',
             inYear: '，{from} 年',
             addMemory: '添加记忆',
@@ -124,11 +143,23 @@ export const translations = {
                 medium: '中',
                 large: '大'
             },
-            rotation: { // Restructured from rotation, rotAlways, rotIdle, rotNever
-                title: '地球自转',
-                always: '始终自转',
-                idle: '空闲时自转',
-                never: '从不自转'
+            direction: {
+                title: '旋转方向',
+                right: '向右',
+                left: '向左'
+            },
+            speed: {
+                title: '旋转速度',
+                stop: '停止',
+                slow: '慢',
+                medium: '中',
+                fast: '快'
+            },
+            borders: {
+                title: '国界线',
+                off: '关闭',
+                thin: '细',
+                thick: '粗'
             },
             dataManagement: '数据管理',
             exportBackup: '导出备份',
@@ -150,6 +181,7 @@ export const translations = {
         },
         shortcuts: {
             title: '快捷键说明',
+            tip: '提示：全屏下看地球效果更好。',
             pauseRotation: '暂停 / 恢复自转',
             spacebar: '空格 (Space)',
             closePanel: '关闭详情面板',
