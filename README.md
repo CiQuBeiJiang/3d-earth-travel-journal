@@ -18,15 +18,12 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 - **Timeline**: Every place sits on a line along the bottom, ordered by date. Click one to fly there, or step to the previous and next stop from the details panel.
 - **Immersive Mode**: Press `H` (or the eye button) to hide the interface and focus entirely on the globe.
 
-## 🔒 Admin Mode (Public Read-Only)
+## 💾 Where Your Memories Are Saved
 
-By default, if you deploy this project to a static host like GitHub Pages, the application boots in **Read-Only Visitor Mode**. This prevents random visitors from being confused by the "Add/Delete" buttons (since static hosts cannot permanently save user input without a backend).
+- **Website**: memories and photos are saved in your own browser (IndexedDB). They survive a reload, but other visitors and your other devices do not see them, and clearing the site's data removes them. Large photos are shrunk to 2048 px on the long side.
+- **Desktop app**: memories and photos are saved as files in the app's data folder.
 
-**To unlock editing features (Add/Delete Memories):**
-1. Open the **Settings** panel (Gear icon).
-2. Click the subtle **"Admin Unlock (管理员解锁)"** button at the very bottom.
-3. Enter the default passcode: `admin123`.
-4. The editing UI buttons will instantly appear, and your admin status will be saved to your local browser storage.
+Use **Settings > Export Backup** to keep a copy or move to another browser, and **Import Backup** to restore it. A website backup includes the photos you added. Importing replaces what is there.
 
 ![Time-Lapse Journey](./screenshots/journey_playback.png)
 ![Add Memory Form](./screenshots/add_memory.png)

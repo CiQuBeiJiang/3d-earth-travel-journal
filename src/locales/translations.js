@@ -12,7 +12,8 @@ export const translations = {
             stop: 'Stop',
             settings: 'Settings',
             hideInterface: 'Hide interface (H)',
-            showInterface: 'Show interface (H)'
+            showInterface: 'Show interface (H)',
+            loadFailed: 'Could not read the saved memories. Reload the page to try again.'
         },
         timeline: {
             all: 'All',
@@ -36,7 +37,14 @@ export const translations = {
             },
             dataManagement: 'Data Management',
             exportBackup: 'Export Backup',
-            importBackup: 'Import Backup'
+            importBackup: 'Import Backup',
+            storedInBrowser: 'Memories and photos are saved in this browser only. Export a backup now and then, and use it to move to another device.',
+            exportDone: 'Backup exported.',
+            exportFailed: 'Could not export the backup. Please try again.',
+            importConfirm: 'Replace everything here with the {count} memories in this backup?',
+            importDone: 'Backup imported. The page will reload.',
+            importDoneMissing: 'Backup imported, but {count} photos were not inside the file and need to be added again. The page will reload.',
+            importFailed: 'Could not import this file. Nothing was changed.'
         },
         tags: {
             vacation: 'Vacation',
@@ -73,14 +81,17 @@ export const translations = {
             selectPhotosPlaceholder: 'Choose Files...',
             addPhoto: 'Add Photo',
             cancel: 'Cancel',
-            save: 'Save Memory'
+            save: 'Save Memory',
+            saveFailed: 'Could not save this memory. The browser may be out of space or blocking storage.',
+            photosSkipped: 'These photos could not be read: {names}'
         },
         locationDetails: {
             close: 'Close',
             delete: 'Delete this memory',
             previous: 'Previous stop',
             next: 'Next stop',
-            deleteConfirm: 'Are you sure you want to delete the travel log for {city}?'
+            deleteConfirm: 'Are you sure you want to delete the travel log for {city}?',
+            deleteFailed: 'Could not delete this memory. Please try again.'
         }
     },
     zh: {
@@ -96,7 +107,8 @@ export const translations = {
             stop: '停止播放',
             settings: '设置',
             hideInterface: '隐藏界面（H）',
-            showInterface: '显示界面（H）'
+            showInterface: '显示界面（H）',
+            loadFailed: '没能读取已保存的记忆，请刷新页面再试一次。'
         },
         timeline: {
             all: '全部',
@@ -120,7 +132,14 @@ export const translations = {
             },
             dataManagement: '数据管理',
             exportBackup: '导出备份',
-            importBackup: '导入备份'
+            importBackup: '导入备份',
+            storedInBrowser: '记忆和照片只保存在当前浏览器里。建议定期导出备份，换设备时也用它搬过去。',
+            exportDone: '备份已导出。',
+            exportFailed: '备份导出失败，请再试一次。',
+            importConfirm: '用备份里的 {count} 条记忆替换这里的全部内容吗？',
+            importDone: '备份已导入，页面将重新加载。',
+            importDoneMissing: '备份已导入，但有 {count} 张照片不在备份文件里，需要重新添加。页面将重新加载。',
+            importFailed: '无法导入这个文件，现有内容没有改动。'
         },
         tags: {
             vacation: '度假旅行',
@@ -157,14 +176,17 @@ export const translations = {
             selectPhotosPlaceholder: '点击选择文件...',
             addPhoto: '添加图片',
             cancel: '取消',
-            save: '保存记忆'
+            save: '保存记忆',
+            saveFailed: '这段记忆没能保存，可能是浏览器空间不足或禁止了存储。',
+            photosSkipped: '这些照片无法读取：{names}'
         },
         locationDetails: {
             close: '关闭',
             delete: '删除这段记忆',
             previous: '上一站',
             next: '下一站',
-            deleteConfirm: '确定要删除 {city} 的旅行记录吗？'
+            deleteConfirm: '确定要删除 {city} 的旅行记录吗？',
+            deleteFailed: '没能删除这段记忆，请再试一次。'
         }
     }
 };
