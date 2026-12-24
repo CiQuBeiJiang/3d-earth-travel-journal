@@ -1,3 +1,4 @@
+import { parseDate } from '../utils/locations';
 import samples from './samples.json';
 
 /** What the journal shows until something is saved. The desktop app starts from the same file. */
@@ -64,6 +65,18 @@ const PHOTO_CREDITS = {
 };
 
 export const photoCredit = photo => PHOTO_CREDITS[photo] ?? null;
+
+/** Whether this is a sample as it came. Once its text, date or photos are changed, it is the user's own memory. */
+export function isUntouchedSample({ id, title, description, date, photos = [] }) {
+    const sample = samples.find(sample => sample.id === id);
+    if (!sample) return false;
+    const { en, former } = TEXTS[id];
+    const [shown, original] = [parseDate(date), parseDate(sample.date)];
+    return [sample, en, former].some(text => text.title === title)
+        && [sample, en, former].some(text => text.description === description)
+        && shown?.year === original.year && shown.month === original.month && !shown.day
+        && photos.every(photo => /^samples\/|^https:\/\/picsum\.photos\//.test(photo));
+}
 
 /**
  * Shows a sample in the interface language. A title, text or set of photos the user has changed
