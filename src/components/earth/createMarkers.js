@@ -14,21 +14,25 @@ const overlaps = (a, b) =>
 
 /**
  * Small points of light with place names, drawn as HTML on top of the globe.
+ * Places still to visit are unlit rings, which burst into light once visited.
  * Lights are always shown. A name is hidden while it would cover another light or name.
  */
 export function createMarkers({ onSelect, onHover }) {
     const markers = new Map(); // element -> marker
+    const unlit = new Set(); // ids last seen as places still to visit
     let focusedId = null;
     let hovered = null;
     let lastLayout = -Infinity;
 
     const applyFocus = marker => {
-        marker.element.classList.toggle('is-focused', marker.data.id === focusedId);
+        marker.element.classList.toggle(marker.data.wish ? 'is-chosen' : 'is-focused', marker.data.id === focusedId);
     };
 
     const createElement = (data, tag) => {
         const element = document.createElement('div');
-        element.className = 'marker';
+        element.className = data.wish ? 'marker is-wish' : 'marker';
+        if (data.wish) unlit.add(data.id);
+        else if (unlit.delete(data.id)) element.classList.add('is-lighting');
         element.style.setProperty('--marker-color', tag?.color || DEFAULT_COLOR);
 
         const button = document.createElement('button');
@@ -113,7 +117,7 @@ export function createMarkers({ onSelect, onHover }) {
         shown.forEach(marker => {
             const width = marker.label.offsetWidth;
             const boxFor = side => {
-                if (marker.data.id === focusedId) {
+                if (marker.data.id === focusedId && !marker.data.wish) {
                     return {
                         left: marker.x - width / 2 - PADDING,
                         right: marker.x + width / 2 + PADDING,

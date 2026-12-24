@@ -1,3 +1,5 @@
+// Listing formats, rather than image/*, makes iPhones hand over HEIC photos as JPEG
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_SIDE = 2048; // px; plenty for the details panel, and keeps backups manageable
 const QUALITY = 0.85;
 

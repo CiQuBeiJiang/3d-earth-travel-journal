@@ -11,9 +11,9 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 - **Landmarks**: Open a place and its landmark rises out of the globe: the Eiffel Tower, Tokyo Tower, the Empire State Building, or a giant panda in Chengdu. Anywhere else gets a flag in the colour of its tag. Models are matched by coordinates; add more in `src/components/earth/landmarkModels.js`.
 - **Country Borders**: Faint border lines; point at a country (or tap it) to light it up and see its name. Countries with memories keep a gold tint. Disputed borders are dashed. Line width, and the globe's direction and speed, can be changed in Settings.
 - **Memory Management (CMS)**: 
-  - Add new travel logs dynamically.
-  - Automatically fetches coordinates via the Nominatim OpenStreetMap API.
-  - Markdown support for rich-text travelogues.
+  - Write like in a diary: formatting shows as you type and photos can go between paragraphs. Text is stored as Markdown.
+  - Date and place are read from the photos. The place name comes from OpenStreetMap (Nominatim), which receives the position rounded to about 100 m, never the photo.
+  - An unfinished memory is kept as a draft on the device.
 - **Time-Lapse Journey Playback**: Hit "Play Journey" to watch the camera automatically fly through your chronological travel history, drawing animated flight arcs between destinations.
 - **Bilingual Support (i18n)**: Instantly switch between English and 中文 (Chinese) via the Settings panel.
 - **Timeline**: Every place sits on a line along the bottom, ordered by date. Click one to fly there, or step to the previous and next stop from the details panel.
@@ -24,7 +24,7 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 - **Website**: memories and photos are saved in your own browser (IndexedDB). They survive a reload, but other visitors and your other devices do not see them, and clearing the site's data removes them. Large photos are shrunk to 2048 px on the long side.
 - **Desktop app**: memories and photos are saved as files in the app's data folder.
 
-Use **Settings > Export Backup** to keep a copy or move to another browser, and **Import Backup** to restore it. A website backup includes the photos you added. Importing replaces what is there.
+Use **Settings > Export Backup** to keep a copy or move to another browser, and **Import Backup** to restore it. A website backup includes the photos you added. Importing replaces what is there. The website checks each backup by reading it back, and reminds you when changes have gone without one.
 
 ![Time-Lapse Journey](./screenshots/journey_playback.png)
 ![Add Memory Form](./screenshots/add_memory.png)

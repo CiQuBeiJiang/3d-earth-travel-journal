@@ -158,32 +158,16 @@ app.whenReady().then(() => {
         }
     });
 
-    ipcMain.handle('select-images', async () => {
-        const result = await dialog.showOpenDialog({
-            properties: ['openFile', 'multiSelections'],
-            filters: [{ name: 'Images', extensions: ['jpg', 'png', 'webp', 'jpeg', 'gif'] }]
-        });
-
-        if (result.canceled) {
-            return [];
-        }
-
+    ipcMain.handle('save-photo', (event, name, data) => {
         const photosDir = path.join(app.getPath('userData'), 'photos');
-        if (!fs.existsSync(photosDir)) {
-            fs.mkdirSync(photosDir, { recursive: true });
-        }
+        fs.mkdirSync(photosDir, { recursive: true });
 
-        const newPhotoURIs = [];
-        for (const file of result.filePaths) {
-            const ext = path.extname(file);
-            const fileName = `photo_${Date.now()}_${Math.floor(Math.random() * 10000)}${ext}`;
-            const destPath = path.join(photosDir, fileName);
-            fs.copyFileSync(file, destPath);
-            // Prefix the path with our secure custom protocol so the frontend can load it
-            newPhotoURIs.push(`local://${destPath}`);
-        }
-
-        return newPhotoURIs;
+        const ext = path.extname(name).toLowerCase();
+        if (!['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext)) throw new Error('Not a photo');
+        const destPath = path.join(photosDir, `photo_${Date.now()}_${Math.floor(Math.random() * 10000)}${ext}`);
+        fs.writeFileSync(destPath, Buffer.from(data));
+        // Prefix the path with our secure custom protocol so the frontend can load it
+        return `local://${destPath}`;
     });
 
     createWindow();

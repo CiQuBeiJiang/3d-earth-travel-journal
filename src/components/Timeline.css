@@ -44,6 +44,12 @@
     border-bottom-color: var(--accent-color);
 }
 
+.timeline-tags .timeline-new-trip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .timeline-row {
     display: flex;
     align-items: center;
@@ -144,6 +150,41 @@
     width: 1px;
     height: 7px;
     background: var(--text-secondary);
+}
+
+.timeline-track.has-trips {
+    height: 108px;
+}
+
+.timeline-trip-line {
+    position: absolute;
+    top: 41px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--light);
+    opacity: 0.55;
+}
+
+.timeline-trip-line.is-active {
+    opacity: 1;
+}
+
+.timeline .timeline-trip {
+    position: absolute;
+    top: 74px;
+    height: 32px;
+    padding: 0 4px;
+    font-size: 0.86em;
+    color: var(--accent-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.timeline .timeline-trip:hover,
+.timeline .timeline-trip.is-active {
+    text-decoration: underline;
+    text-underline-offset: 5px;
 }
 
 .timeline-empty {
