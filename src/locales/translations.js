@@ -64,6 +64,9 @@ export const translations = {
         },
         locationForm: {
             title: 'Add New Memory',
+            editTitle: 'Edit Memory',
+            cityNotFound: 'Could not find this city on the map. Try another spelling.',
+            removePhoto: 'Remove photo',
             cityDetails: 'City & Details',
             cityName: 'City Name',
             cityNamePlaceholder: 'e.g., Kyoto, Japan',
@@ -88,6 +91,7 @@ export const translations = {
         locationDetails: {
             close: 'Close',
             delete: 'Delete this memory',
+            edit: 'Edit this memory',
             previous: 'Previous stop',
             next: 'Next stop',
             deleteConfirm: 'Are you sure you want to delete the travel log for {city}?',
@@ -159,6 +163,9 @@ export const translations = {
         },
         locationForm: {
             title: '新增旅行记忆',
+            editTitle: '编辑旅行记忆',
+            cityNotFound: '地图上找不到这个城市，请换个写法试试。',
+            removePhoto: '移除照片',
             cityDetails: '城市与细节',
             cityName: '城市名称',
             cityNamePlaceholder: '例如：中国 成都',
@@ -183,6 +190,7 @@ export const translations = {
         locationDetails: {
             close: '关闭',
             delete: '删除这段记忆',
+            edit: '编辑这段记忆',
             previous: '上一站',
             next: '下一站',
             deleteConfirm: '确定要删除 {city} 的旅行记录吗？',

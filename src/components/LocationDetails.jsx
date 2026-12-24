@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -60,7 +60,7 @@ function Memory({ location }) {
     );
 }
 
-export default function LocationDetails({ location, previous, next, onSelect, onClose, onDelete }) {
+export default function LocationDetails({ location, previous, next, onSelect, onClose, onEdit, onDelete }) {
     const { t } = useLanguage();
     // Keep the last memory on screen while the panel slides out
     const [shown, setShown] = useState(location);
@@ -71,6 +71,15 @@ export default function LocationDetails({ location, previous, next, onSelect, on
             {shown && (
                 <>
                     <div className="details-actions">
+                        <button
+                            type="button"
+                            className="icon-button"
+                            title={t('locationDetails.edit')}
+                            aria-label={t('locationDetails.edit')}
+                            onClick={onEdit}
+                        >
+                            <Pencil size={18} />
+                        </button>
                         <button
                             type="button"
                             className="icon-button"
