@@ -33,8 +33,20 @@ export function createEarth({ radius = 100 } = {}) {
 
     const textureKeys = ['dayMap', 'surfaceMap', 'lightsMap', 'cloudsMap'];
 
+    // Filled in by createBorders for the country being pointed at
+    const highlight = {
+        map: { value: null },
+        area: { value: new THREE.Vector4(0, 0, 1, 1) }, // west, south, east, north in texture units
+        strength: { value: 0 }
+    };
+    const highlightUniforms = {
+        highlightMap: highlight.map,
+        highlightArea: highlight.area,
+        highlightStrength: highlight.strength
+    };
+
     const surface = new THREE.ShaderMaterial({
-        uniforms: { ...uniforms, cloudOffset: { value: 0 }, relief: { value: 0.75 } },
+        uniforms: { ...uniforms, cloudOffset: { value: 0 }, relief: { value: 0.75 }, ...highlightUniforms },
         vertexShader: surfaceVertex,
         fragmentShader: surfaceFragment
     });
@@ -129,5 +141,5 @@ export function createEarth({ radius = 100 } = {}) {
         group.removeFromParent();
     }
 
-    return { surface, group, load, update, dispose };
+    return { surface, highlight, group, load, update, dispose };
 }

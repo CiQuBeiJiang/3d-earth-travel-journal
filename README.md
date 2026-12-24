@@ -7,9 +7,8 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 ## ✨ Features
 
 - **Interactive 3D Globe**: Rendered using `react-globe.gl` and `three.js`. Day and night share one planet: 8K satellite surface, relief shading, ocean glint, drifting clouds, city lights past the terminator, and a scattering-style atmosphere (custom shaders in `src/components/earth/`).
-- **Dual Themes**: 
-  - ☀️ **Sky Mode**: Daylight earth with scrolling cloud animations and a bright, airy aesthetic.
-  - 🌌 **Space Mode**: NASA Black Marble nighttime earth with glowing city lights, dynamic atmosphere, and a star-studded nebula background.
+- **Space Backdrop**: The Milky Way, 5,000 catalogued stars and the Moon.
+- **Country Borders**: Faint border lines; point at a country (or tap it) to light it up and see its name. Disputed borders are dashed.
 - **Memory Management (CMS)**: 
   - Add new travel logs dynamically.
   - Automatically fetches coordinates via the Nominatim OpenStreetMap API.
@@ -75,11 +74,11 @@ By default, if you deploy this project to a static host like GitHub Pages, the a
 │   └── textures/           # Local Earth maps, low-res first then up to 8K (day, relief + water, lights, clouds)
 ├── src/
 │   ├── components/         # React components (Earth, Settings, Forms, Detail Panels)
-│   ├── contexts/           # Global Contexts (ThemeContext, LanguageContext)
+│   ├── contexts/           # Global Contexts (Language, Tags, Font size)
 │   ├── data/               # Local mock database for initial load
 │   ├── locales/            # i18n translation dictionaries
 │   ├── App.jsx             # Main application orchestrator
-│   └── index.css           # Global theme variables and resets
+│   └── index.css           # Global style variables and resets
 └── screenshots/            # Showcase images for the README
 ```
 
@@ -91,6 +90,7 @@ The Earth textures are derived from:
 - Relief and sea depth: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen and its data sources).
 - Polar regions and city lights: NASA Blue Marble and Black Marble.
 - Milky Way: [render by Kevinmloch](https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png) from Gaia EDR3 (ESA/Gaia/DPAC), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized and re-encoded as JPEG.
+- Country borders: [Natural Earth](https://www.naturalearthdata.com/) 5.1.1, 1:50m, public domain. Shows de facto control by default. Country names come from the browser's own CLDR data.
 - Moon: NASA Scientific Visualization Studio, CGI Moon Kit (LROC).
 - Stars: Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren).
 - Clouds: cloud map from the [three-globe](https://github.com/vasturiano/three-globe) examples.
