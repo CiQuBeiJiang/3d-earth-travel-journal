@@ -110,6 +110,31 @@
   outline-offset: 2px;
 }
 
+/* Gone with the first touch */
+.app-hint {
+  position: absolute;
+  bottom: 172px;
+  left: 50%;
+  z-index: 11;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  padding: 9px 18px;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  box-shadow: 0 0 0 1px var(--glass-border);
+  font-size: 0.9em;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: hint-in 0.8s 1.5s ease-out backwards;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 768px) {
   .app-header {
     top: 16px;

@@ -2,6 +2,7 @@ export const translations = {
     en: {
         app: {
             title: 'Huanji',
+            hint: 'Drag the globe, and choose a light to open a memory',
             onePlace: '{count} place',
             places: '{count} places',
             oneCity: '{count} city',
@@ -296,6 +297,9 @@ export const translations = {
         locationDetails: {
             close: 'Close',
             delete: 'Delete this memory',
+            more: 'More',
+            placeSeparator: ', ',
+            photoBy: 'Photo: {author}, CC BY 2.0',
             edit: 'Edit this memory',
             previous: 'Previous stop',
             next: 'Next stop',
@@ -306,6 +310,7 @@ export const translations = {
     zh: {
         app: {
             title: '寰迹',
+            hint: '拖动地球，点击光点查看记忆',
             onePlace: '{count} 个地方',
             places: '{count} 个地方',
             oneCity: '{count} 座城市',
@@ -600,6 +605,9 @@ export const translations = {
         locationDetails: {
             close: '关闭',
             delete: '删除这段记忆',
+            more: '更多',
+            placeSeparator: '，',
+            photoBy: '照片：{author}，CC BY 2.0',
             edit: '编辑这段记忆',
             previous: '上一站',
             next: '下一站',

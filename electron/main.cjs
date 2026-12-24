@@ -1,30 +1,16 @@
 const { app, BrowserWindow, ipcMain, dialog, protocol } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const samples = require('../src/data/samples.json');
 
 const isDev = process.env.NODE_ENV === 'development';
 const dataFilePath = path.join(app.getPath('userData'), 'travelData.json');
 const tagsFilePath = path.join(app.getPath('userData'), 'tagsData.json');
 
-// Initialize with some mock data if the file doesn't exist
+// Start with the sample memories if the file doesn't exist
 const initializeData = () => {
     if (!fs.existsSync(dataFilePath)) {
-        const initialData = [
-            {
-                id: "loc-1",
-                lat: 30.57,
-                lng: 104.07,
-                title: "Chengdu, China",
-                date: "October 2024",
-                tags: ["tag-1", "tag-5"],
-                photos: [
-                    "https://images.unsplash.com/photo-1543888775-8bd3c1bceeab?q=80&w=400&auto=format&fit=crop",
-                    "https://images.unsplash.com/photo-1579737968434-d3ba919af468?q=80&w=400&auto=format&fit=crop"
-                ],
-                description: "## The City of Pandas and Spices\n\nChengdu is absolutely incredible..."
-            }
-        ];
-        fs.writeFileSync(dataFilePath, JSON.stringify(initialData, null, 2));
+        fs.writeFileSync(dataFilePath, JSON.stringify(samples, null, 2));
     }
 
     if (!fs.existsSync(tagsFilePath)) {
