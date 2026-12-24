@@ -179,6 +179,37 @@
     max-width: 100%;
 }
 
+/* The same look as in the writing panel */
+.details-text strong {
+    color: var(--text-primary);
+}
+
+.details-text blockquote {
+    padding-left: 18px;
+    border-left: 2px solid var(--accent-color);
+    font-family: var(--font-title);
+    font-size: 1.1em;
+    color: var(--text-primary);
+}
+
+.details-inline-photo {
+    display: block;
+    margin: 1.2em 0;
+}
+
+.details-inline-photo img {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+}
+
+.details-inline-photo > span {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.85em;
+    text-align: center;
+}
+
 .details-text h1,
 .details-text h2 {
     font-size: 1.3em;

@@ -2,19 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pencil, Play } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { formatDate, splitName } from '../utils/locations';
+import { plainText } from '../utils/story';
 import { tripDates } from '../utils/trips';
 import SidePanel from './SidePanel';
 import './TripPanel.css';
-
-/** The words of a Markdown text, for a short excerpt. */
-const plainText = (markdown = '') => markdown
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*(?:#+|>|[-*+]|\d+\.)\s+/gm, '')
-    .replace(/[*_`~]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 function Stop({ stop, isLastOpened, onOpen }) {
     const { language } = useLanguage();

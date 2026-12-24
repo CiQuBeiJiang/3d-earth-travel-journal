@@ -1,4 +1,6 @@
 .trip-picker {
     display: grid;
     gap: 8px;
+    flex: 1;
+    min-width: 0;
 }

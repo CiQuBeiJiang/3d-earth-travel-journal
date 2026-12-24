@@ -341,12 +341,7 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
     }
 
     let visited = [];
-    /** Light up the countries of these places. Resolves to how many countries there are. */
-    async function setVisited(locations) {
-        visited = locations;
-        await loading;
-        if (disposed || visited !== locations) return 0;
-
+    function showVisited(locations) {
         const found = new Set(locations.map(({ lng, lat }) => countryNear(countries, [lng, lat])).filter(Boolean));
         visitedMask.paint(context => found.forEach(country => glowCountry(context, country)));
 
@@ -361,6 +356,27 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
             applyStyle();
         }
         return new Set([...found].map(({ code, en }) => PART_OF[code] || code || en)).size;
+    }
+
+    /** Light up the countries of these places. Resolves to how many countries there are. */
+    async function setVisited(locations) {
+        visited = locations;
+        await loading;
+        return disposed || visited !== locations ? 0 : showVisited(locations);
+    }
+
+    /** Calls `draw(countryCount)` with only the countries of these places lit, then puts back the rest. */
+    function withVisited(locations, draw) {
+        const pointedAt = highlight.strength.value;
+        highlight.strength.value = 0;
+        if (outline) outline.visible = false;
+        try {
+            draw(showVisited(locations));
+        } finally {
+            showVisited(visited);
+            highlight.strength.value = pointedAt;
+            if (outline) outline.visible = true;
+        }
     }
 
     const raycaster = new THREE.Raycaster();
@@ -433,5 +449,5 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
         group.removeFromParent();
     }
 
-    return { group, load, update, setLanguage, setStyle, setVisited, dispose };
+    return { group, load, update, setLanguage, setStyle, setVisited, withVisited, ready: () => loading, dispose };
 }

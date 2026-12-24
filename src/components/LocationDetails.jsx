@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Route, Trash2, X } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
+import { ChevronLeft, ChevronRight, Pencil, Route, Share2, Trash2, X } from 'lucide-react';
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 import { formatDate, splitName, tagLabel } from '../utils/locations';
+import { photoIndex, photosInText } from '../utils/story';
 import { tripOf } from '../utils/trips';
 import './LocationDetails.css';
 
@@ -38,12 +39,44 @@ function Photos({ photos, name }) {
     );
 }
 
+function Story({ text, photos = [] }) {
+    const components = {
+        img: ({ src, alt }) => {
+            const index = photoIndex(src);
+            if (index === null) return <img src={src} alt={alt} />;
+            if (!photos[index]) return null;
+            return (
+                <span className="details-inline-photo">
+                    <img src={photos[index]} alt={alt || ''} />
+                    {alt && <span>{alt}</span>}
+                </span>
+            );
+        }
+    };
+    return (
+        <div className="details-text">
+            <ReactMarkdown
+                rehypePlugins={[rehypeRaw]}
+                components={components}
+                urlTransform={url => (photoIndex(url) === null ? defaultUrlTransform(url) : url)}
+            >
+                {text}
+            </ReactMarkdown>
+        </div>
+    );
+}
+
 function Memory({ location, onOpenTrip }) {
     const { t, language } = useLanguage();
     const { tags } = useTags();
     const { city, region } = splitName(location.name);
     const trip = tripOf(location);
     const ownTags = (location.tags || []).map(id => tags.find(tag => tag.id === id)).filter(Boolean);
+
+    // Photos inside the text are not repeated on top, unless there would be none at all
+    const inText = photosInText(location.description);
+    const others = location.photos?.filter((_, index) => !inText.has(index)) ?? [];
+    const onTop = others.length ? others : (location.photos ?? []).slice(0, 1);
 
     return (
         <div className="details-scroll">
@@ -53,7 +86,7 @@ function Memory({ location, onOpenTrip }) {
                     <span>{trip}</span>
                 </button>
             )}
-            {location.photos?.length > 0 && <Photos photos={location.photos} name={location.name} />}
+            {onTop.length > 0 && <Photos photos={onTop} name={location.name} />}
             <p className="details-meta">
                 <span className="details-date">{formatDate(location.date, language)}</span>
                 {region && <span>{region}</span>}
@@ -61,14 +94,12 @@ function Memory({ location, onOpenTrip }) {
             </p>
             <h2>{city}</h2>
             {location.title && location.title !== location.name && <h3>{location.title}</h3>}
-            <div className="details-text">
-                <ReactMarkdown rehypePlugins={[rehypeRaw]}>{location.description}</ReactMarkdown>
-            </div>
+            <Story text={location.description} photos={location.photos} />
         </div>
     );
 }
 
-export default function LocationDetails({ location, previous, next, onSelect, onOpenTrip, onClose, onEdit, onDelete }) {
+export default function LocationDetails({ location, previous, next, onSelect, onOpenTrip, onClose, onEdit, onShare, onDelete }) {
     const { t } = useLanguage();
     // Keep the last memory on screen while the panel slides out
     const [shown, setShown] = useState(location);
@@ -79,6 +110,15 @@ export default function LocationDetails({ location, previous, next, onSelect, on
             {shown && (
                 <>
                     <div className="details-actions">
+                        <button
+                            type="button"
+                            className="icon-button"
+                            title={t('share.memory')}
+                            aria-label={t('share.memory')}
+                            onClick={onShare}
+                        >
+                            <Share2 size={18} />
+                        </button>
                         <button
                             type="button"
                             className="icon-button"
