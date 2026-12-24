@@ -8,12 +8,8 @@ const STEPS = 64; // straight pieces per arc
 const BASE_ALTITUDE = 0.005; // where the lights are
 const MAX_HEIGHT = 0.32; // of the globe radius
 const DRAW_TIME = 1.6; // seconds for a new arc to reach the next stop
-const LOOKS = {
-    idle: { opacity: 0.5, linewidth: 1.1 },
-    quiet: { opacity: 0.2, linewidth: 1.1 }, // a place is open
-    ahead: { opacity: 0.12, linewidth: 1.1 },
-    travelled: { opacity: 0.95, linewidth: 1.8 }
-};
+const OPACITY = 0.95;
+const LINE_WIDTH = 1.8;
 const RADIANS = Math.PI / 180;
 
 const toUnit = ({ lat, lng }) => new THREE.Vector3(
@@ -39,12 +35,11 @@ function arcPositions(from, to, radius) {
     return positions;
 }
 
-/** Thin golden arcs from each stop to the next. While a journey plays they light up one by one. */
+/** Golden arcs from each stop to the next. Hidden until a journey plays, then drawn one by one. */
 export function createRoute({ radius }) {
     const group = new THREE.Group();
     let arcs = [];
     let stop = null; // index of the current stop while playing
-    let isQuiet = false;
     let drawnAt = 0;
     let lastSeconds = 0;
 
@@ -62,8 +57,9 @@ export function createRoute({ radius }) {
         places.slice(1).forEach((place, i) => {
             const positions = arcPositions(places[i], place, radius);
             if (!positions) return;
-            const material = new LineMaterial({ color: COLOR, transparent: true, depthWrite: false, opacity: 0, linewidth: 1.1 });
+            const material = new LineMaterial({ color: COLOR, transparent: true, depthWrite: false, opacity: 0, linewidth: LINE_WIDTH });
             const line = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
+            line.visible = false;
             line.renderOrder = 4; // above the clouds and borders
             line.raycast = () => {};
             group.add(line);
@@ -72,29 +68,23 @@ export function createRoute({ radius }) {
     }
 
     /** `nextStop` is null when no journey is playing. */
-    function setState(nextStop, quiet) {
+    function setStop(nextStop) {
         if (nextStop !== stop) drawnAt = lastSeconds;
         stop = nextStop;
-        isQuiet = quiet;
     }
-
-    const lookOf = end => {
-        if (stop === null) return isQuiet ? LOOKS.quiet : LOOKS.idle;
-        return end <= stop ? LOOKS.travelled : LOOKS.ahead;
-    };
 
     function update(seconds) {
         const ease = 1 - Math.exp(-4 * Math.min(0.1, seconds - lastSeconds));
         lastSeconds = seconds;
         arcs.forEach(({ line, end }) => {
             const { material, geometry } = line;
-            const look = lookOf(end);
+            const opacity = stop !== null && end <= stop ? OPACITY : 0;
             const isDrawing = end === stop;
             const drawn = isDrawing ? Math.min(1, (seconds - drawnAt) / DRAW_TIME) : 1;
             geometry.instanceCount = Math.ceil(STEPS * (1 - (1 - drawn) ** 2));
             // The arc being drawn is bright from its first piece
-            material.opacity = isDrawing ? look.opacity : material.opacity + (look.opacity - material.opacity) * ease;
-            material.linewidth = look.linewidth;
+            material.opacity = isDrawing ? opacity : material.opacity + (opacity - material.opacity) * ease;
+            line.visible = material.opacity > 0.01;
         });
     }
 
@@ -103,5 +93,5 @@ export function createRoute({ radius }) {
         group.removeFromParent();
     }
 
-    return { group, setRoute, setState, update, dispose };
+    return { group, setRoute, setStop, update, dispose };
 }
