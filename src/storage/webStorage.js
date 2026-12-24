@@ -5,7 +5,7 @@ import { blobToDataUrl, dataUrlToBlob, pickFiles, shrinkPhoto } from './photos';
  * Browser counterpart of the desktop app's electronAPI (see electron/preload.cjs).
  *
  * IndexedDB stores:
- *   locations  one record per memory; its own photos are listed as "photo:<id>"
+ *   locations  one record per memory, or per place still to visit (`wish: true`); its own photos are listed as "photo:<id>"
  *   photos     image blobs by id
  *   meta       "tags", and "saved" once the user has changed anything
  *
@@ -212,7 +212,7 @@ const isLocation = item =>
     && (item.photos === undefined || (Array.isArray(item.photos) && item.photos.every(photo => typeof photo === 'string')));
 
 /**
- * Replaces everything with a backup, after `confirmReplace(count)` agrees.
+ * Replaces everything with a backup, after `confirmReplace(memoryCount, wishCount)` agrees.
  * `missingPhotos` counts photos a desktop backup only names by their path on that computer.
  */
 export async function importData({ confirmReplace } = {}) {
@@ -224,7 +224,8 @@ export async function importData({ confirmReplace } = {}) {
         if (!Array.isArray(backup?.locations) || !backup.locations.every(isLocation)) {
             throw new Error('Not a travel log backup');
         }
-        if (confirmReplace && !confirmReplace(backup.locations.length)) return { success: false, canceled: true };
+        const wishCount = backup.locations.filter(location => location.wish).length;
+        if (confirmReplace && !confirmReplace(backup.locations.length - wishCount, wishCount)) return { success: false, canceled: true };
 
         let missingPhotos = 0;
         const photos = new Map();

@@ -23,6 +23,28 @@ export const translations = {
             undated: 'No date',
             empty: 'No memories yet. Start with your first place.'
         },
+        wishes: {
+            title: 'Places to Visit',
+            one: '{count} place still to visit',
+            count: '{count} places still to visit',
+            start: 'Where to next?',
+            marker: 'To visit',
+            empty: 'Add a place you dream of. It shows on the globe as an unlit ring, and lights up once you have been there.',
+            place: 'Place',
+            placePlaceholder: 'Where do you want to go?',
+            note: 'Why you want to go',
+            notePlaceholder: 'What draws you there? (optional)',
+            add: 'Add to the list',
+            searching: 'Searching',
+            searchFailed: 'Could not reach the map search. Check the connection and try again.',
+            saveFailed: 'Could not save this change. The browser may be out of space or blocking storage.',
+            visited: 'I have been here',
+            visitedTitle: 'You made it to {city}',
+            editNote: 'Edit note',
+            saveNote: 'Save',
+            delete: 'Remove from the list',
+            deleteConfirm: 'Remove {city} from the places to visit?'
+        },
         settings: {
             title: 'Settings',
             language: 'Language',
@@ -57,6 +79,7 @@ export const translations = {
             exportDone: 'Backup exported.',
             exportFailed: 'Could not export the backup. Please try again.',
             importConfirm: 'Replace everything here with the {count} memories in this backup?',
+            importConfirmWishes: 'Replace everything here with the {count} memories and {wishes} places to visit in this backup?',
             importDone: 'Backup imported. The page will reload.',
             importDoneMissing: 'Backup imported, but {count} photos were not inside the file and need to be added again. The page will reload.',
             importFailed: 'Could not import this file. Nothing was changed.'
@@ -138,6 +161,28 @@ export const translations = {
             undated: '未注明时间',
             empty: '还没有记忆，从第一个地方开始吧。'
         },
+        wishes: {
+            title: '想去清单',
+            one: '还想去 {count} 个地方',
+            count: '还想去 {count} 个地方',
+            start: '下一站想去哪里？',
+            marker: '想去',
+            empty: '写下一个想去的地方。它会在地球上显示为一圈未点亮的光，去过之后再点亮。',
+            place: '想去的地方',
+            placePlaceholder: '想去哪里？',
+            note: '想去的理由',
+            notePlaceholder: '为什么想去？（可不填）',
+            add: '加入清单',
+            searching: '正在查找',
+            searchFailed: '没能连上地图搜索，请检查网络后再试一次。',
+            saveFailed: '没能保存这次改动，可能是浏览器空间不足或禁止了存储。',
+            visited: '去过了，点亮它',
+            visitedTitle: '终于到了{city}',
+            editNote: '修改备注',
+            saveNote: '保存',
+            delete: '从清单里移除',
+            deleteConfirm: '要把{city}从想去清单里移除吗？'
+        },
         settings: {
             title: '系统设置',
             language: '界面语言',
@@ -172,6 +217,7 @@ export const translations = {
             exportDone: '备份已导出。',
             exportFailed: '备份导出失败，请再试一次。',
             importConfirm: '用备份里的 {count} 条记忆替换这里的全部内容吗？',
+            importConfirmWishes: '用备份里的 {count} 条记忆和 {wishes} 个想去的地方替换这里的全部内容吗？',
             importDone: '备份已导入，页面将重新加载。',
             importDoneMissing: '备份已导入，但有 {count} 张照片不在备份文件里，需要重新添加。页面将重新加载。',
             importFailed: '无法导入这个文件，现有内容没有改动。'

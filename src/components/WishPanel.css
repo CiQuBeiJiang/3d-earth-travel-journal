@@ -1,0 +1,157 @@
+.wish-panel input,
+.wish-panel textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.1);
+    color: var(--text-primary);
+    font: inherit;
+    resize: vertical;
+}
+
+.wish-panel input:focus,
+.wish-panel textarea:focus {
+    outline: none;
+    border-color: var(--wish-light);
+}
+
+.wish-panel button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.wish-add {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.wish-add [role='alert'] {
+    font-size: 0.9em;
+    color: #ff8a80;
+}
+
+.wish-add button,
+.wish-note-editor button {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: none;
+}
+
+.wish-add button:hover:not(:disabled),
+.wish-note-editor button:hover {
+    background: var(--hover-bg);
+}
+
+.wish-add button:disabled {
+    cursor: default;
+}
+
+.wish-list {
+    list-style: none;
+}
+
+.wish-list li {
+    position: relative;
+    padding: 0 0 16px 28px;
+}
+
+/* The same unlit ring as on the globe */
+.wish-list li::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 17px;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--wish-light);
+    border-radius: 50%;
+    transition: box-shadow 0.3s;
+}
+
+.wish-list .is-open::before {
+    box-shadow: 0 0 10px 2px var(--wish-light);
+}
+
+.wish-panel .wish-place {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 0 4px;
+    border: none;
+    background: none;
+    text-align: left;
+}
+
+.wish-place strong {
+    font-family: var(--font-title);
+    font-size: 1.2em;
+    font-weight: 600;
+}
+
+.wish-place span {
+    font-size: 0.88em;
+    color: var(--text-secondary);
+}
+
+.wish-place:hover strong {
+    color: var(--wish-light);
+}
+
+.wish-note {
+    font-size: 0.95em;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.wish-list li:not(.is-open) .wish-note {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.wish-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.wish-panel .wish-visited {
+    min-height: 44px;
+    margin-right: auto;
+    padding: 0 20px;
+    border: none;
+    border-radius: 22px;
+    background: var(--accent-color);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.wish-visited:hover {
+    filter: brightness(1.08);
+}
+
+.wish-note-editor > div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.wish-empty {
+    line-height: 1.7;
+    color: var(--text-secondary);
+}
