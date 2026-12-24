@@ -86,7 +86,7 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                 value={language}
                 onChange={setLanguage}
             />
-            {Object.entries(GLOBE_OPTIONS).map(([key, values]) => (
+            {Object.entries(GLOBE_OPTIONS).filter(([key]) => key !== 'onThisDay' || mode !== 'visitor').map(([key, values]) => (
                 <OptionRow
                     key={key}
                     label={t(`settings.${key}.title`)}
