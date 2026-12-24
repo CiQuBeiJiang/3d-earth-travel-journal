@@ -4,7 +4,7 @@ import { useFontSize } from '../contexts/FontSizeContext';
 import { GLOBE_OPTIONS, useGlobeSettings } from '../contexts/GlobeSettingsContext';
 import { Download, Upload, Keyboard } from 'lucide-react';
 import { storage } from '../storage';
-import { getBackupStatus } from '../storage/backupStatus';
+import { getBackupStatus, isClearedWhenIdle } from '../storage/backupStatus';
 import SidePanel from './SidePanel';
 
 function OptionRow({ label, options, value, onChange }) {
@@ -174,6 +174,7 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                 {!window.electronAPI && (
                     <p style={{ marginTop: '12px', fontSize: '0.85em', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
                         {t('settings.storedInBrowser')}
+                        {isClearedWhenIdle && ` ${t('backup.clearedWhenIdle')} ${t('backup.restoreHint')}`}
                     </p>
                 )}
             </div>
