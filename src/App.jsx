@@ -12,7 +12,7 @@ import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { storage } from './storage';
-import { dateValue, parseDate, sortByDate, splitName, withName } from './utils/locations';
+import { parseDate, sortByDate, splitName, withName } from './utils/locations';
 import { loadCities, localizeName } from './utils/placeNames';
 import './App.css';
 
@@ -161,12 +161,6 @@ function MainApp() {
     return () => clearTimeout(timer);
   }, [journey]);
 
-  // In order of time, so places without a date only join while the journey plays
-  const route = useMemo(
-    () => journey?.stops ?? visibleLocations.filter(location => dateValue(location) !== null),
-    [journey?.stops, visibleLocations]
-  );
-
   const years = visibleLocations.map(location => parseDate(location.date)?.year).filter(Boolean);
   const from = years[0];
   const to = years[years.length - 1];
@@ -188,7 +182,7 @@ function MainApp() {
     <div className={className}>
       <Earth
         markers={markers}
-        route={route}
+        route={visibleLocations}
         journeyStop={journey?.index ?? null}
         onMarkerClick={(location, anchor) => { if (!isEditing) pick(location, anchor); }}
         onMarkerHover={(location, anchor) => showPreview(isEditing ? null : location, anchor)}

@@ -215,8 +215,8 @@ export default function Earth({ markers, route, journeyStop = null, onMarkerClic
     }, [routeLayer, route]);
 
     useEffect(() => {
-        routeLayer?.setState(journeyStop, focusedLocation !== null);
-    }, [routeLayer, journeyStop, focusedLocation]);
+        routeLayer?.setStop(journeyStop);
+    }, [routeLayer, journeyStop]);
 
     // Light up the countries that have memories
     useEffect(() => {
