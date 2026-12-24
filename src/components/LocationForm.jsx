@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 import { parseDate } from '../utils/locations';
 import { storage } from '../storage';
+import SidePanel from './SidePanel';
 import './LocationForm.css';
 
 const THIS_YEAR = new Date().getFullYear();
@@ -104,132 +105,129 @@ export default function LocationForm({ location, onClose, onSave }) {
     };
 
     return (
-        <div className="location-form-overlay">
-            <div className="location-form-container glass-panel">
-                <button className="close-btn" onClick={onClose} type="button">
-                    <X size={20} />
-                </button>
+        <SidePanel
+            title={t(location ? 'locationForm.editTitle' : 'locationForm.title')}
+            onClose={onClose}
+            closeOnEscape={formData === original} // once something is typed, only the close button discards it
+        >
+            {error && <div className="error-message">{error}</div>}
 
-                <h2>{t(location ? 'locationForm.editTitle' : 'locationForm.title')}</h2>
-                {error && <div className="error-message">{error}</div>}
+            <form onSubmit={handleSubmit}>
+                <div className="form-group">
+                    <label>{t('locationForm.cityName')}</label>
+                    <input required type="text" name="city" value={formData.city} onChange={handleChange} placeholder={t('locationForm.cityNamePlaceholder')} />
+                </div>
 
-                <form onSubmit={handleSubmit}>
-                    <div className="form-group">
-                        <label>{t('locationForm.cityName')}</label>
-                        <input required type="text" name="city" value={formData.city} onChange={handleChange} placeholder={t('locationForm.cityNamePlaceholder')} />
+                <div className="form-group">
+                    <label>{t('locationForm.date')}</label>
+                    <div className="date-selects">
+                        <select name="year" required={!isSame('month')} value={formData.year} onChange={handleChange} aria-label={t('locationForm.year')}>
+                            {!original.year && <option value="">{location.date || t('timeline.undated')}</option>}
+                            {years.map(year => (
+                                <option key={year} value={year}>{language === 'zh' ? `${year} 年` : year}</option>
+                            ))}
+                        </select>
+                        <select name="month" value={formData.month} onChange={handleChange} aria-label={t('locationForm.month')}>
+                            {!original.month && <option value="">{original.year && isSame('year') ? location.date : '—'}</option>}
+                            {Array.from({ length: 12 }, (_, i) => (
+                                <option key={i} value={i + 1}>
+                                    {language === 'zh' ? `${i + 1} 月` : new Date(2000, i).toLocaleDateString('en-US', { month: 'long' })}
+                                </option>
+                            ))}
+                        </select>
                     </div>
+                </div>
 
-                    <div className="form-group">
-                        <label>{t('locationForm.date')}</label>
-                        <div className="date-selects">
-                            <select name="year" required={!isSame('month')} value={formData.year} onChange={handleChange} aria-label={t('locationForm.year')}>
-                                {!original.year && <option value="">{location.date || t('timeline.undated')}</option>}
-                                {years.map(year => (
-                                    <option key={year} value={year}>{language === 'zh' ? `${year} 年` : year}</option>
-                                ))}
-                            </select>
-                            <select name="month" value={formData.month} onChange={handleChange} aria-label={t('locationForm.month')}>
-                                {!original.month && <option value="">{original.year && isSame('year') ? location.date : '—'}</option>}
-                                {Array.from({ length: 12 }, (_, i) => (
-                                    <option key={i} value={i + 1}>
-                                        {language === 'zh' ? `${i + 1} 月` : new Date(2000, i).toLocaleDateString('en-US', { month: 'long' })}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                <div className="form-group">
+                    <label>{t('locationForm.travelogue')}</label>
+                    <input required type="text" name="title" value={formData.title} onChange={handleChange} placeholder={t('locationForm.traveloguePlaceholder')} />
+                </div>
+
+                <div className="form-group">
+                    <label>{t('locationForm.description')}</label>
+                    <textarea required name="description" value={formData.description} onChange={handleChange} rows="5" placeholder={t('locationForm.descriptionPlaceholder')} />
+                </div>
+
+                <div className="form-group">
+                    <label>{t('locationForm.tags')}</label>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        {tags.map(tag => {
+                            const tl = t(`tags.${tag.label.toLowerCase()}`);
+                            const displayLabel = tl.startsWith('tags.') ? tag.label : tl;
+                            return (
+                                <button
+                                    key={tag.id}
+                                    type="button"
+                                    onClick={() => setFormData(prev => ({ ...prev, tag: prev.tag === tag.id ? '' : tag.id }))}
+                                    aria-pressed={formData.tag === tag.id}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        padding: '6px 12px',
+                                        borderRadius: '16px',
+                                        border: '1px solid',
+                                        borderColor: formData.tag === tag.id ? 'var(--accent-color)' : 'var(--glass-border)',
+                                        background: formData.tag === tag.id ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
+                                        color: formData.tag === tag.id ? 'var(--on-accent)' : 'var(--text-primary)',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.2s',
+                                        boxShadow: formData.tag === tag.id ? `0 0 10px ${tag.color}60` : 'none'
+                                    }}
+                                >
+                                    <span>{tag.icon}</span>
+                                    <span style={{ fontSize: '0.9rem' }}>{displayLabel}</span>
+                                </button>
+                            )
+                        })}
                     </div>
+                </div>
 
-                    <div className="form-group">
-                        <label>{t('locationForm.travelogue')}</label>
-                        <input required type="text" name="title" value={formData.title} onChange={handleChange} placeholder={t('locationForm.traveloguePlaceholder')} />
-                    </div>
-
-                    <div className="form-group">
-                        <label>{t('locationForm.description')}</label>
-                        <textarea required name="description" value={formData.description} onChange={handleChange} rows="5" placeholder={t('locationForm.descriptionPlaceholder')} />
-                    </div>
-
-                    <div className="form-group">
-                        <label>{t('locationForm.tags')}</label>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                            {tags.map(tag => {
-                                const tl = t(`tags.${tag.label.toLowerCase()}`);
-                                const displayLabel = tl.startsWith('tags.') ? tag.label : tl;
-                                return (
-                                    <button
-                                        key={tag.id}
-                                        type="button"
-                                        onClick={() => setFormData(prev => ({ ...prev, tag: prev.tag === tag.id ? '' : tag.id }))}
-                                        aria-pressed={formData.tag === tag.id}
-                                        style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            padding: '6px 12px',
-                                            borderRadius: '16px',
-                                            border: '1px solid',
-                                            borderColor: formData.tag === tag.id ? 'var(--accent-color)' : 'var(--glass-border)',
-                                            background: formData.tag === tag.id ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                            color: formData.tag === tag.id ? 'var(--on-accent)' : 'var(--text-primary)',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.2s',
-                                            boxShadow: formData.tag === tag.id ? `0 0 10px ${tag.color}60` : 'none'
-                                        }}
-                                    >
-                                        <span>{tag.icon}</span>
-                                        <span style={{ fontSize: '0.9rem' }}>{displayLabel}</span>
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    </div>
-
-                    <div className="form-group">
-                        <label>{t('locationForm.selectPhotos')}</label>
-                        <button
-                            type="button"
-                            onClick={handleSelectPhotos}
-                            style={{
-                                padding: '10px',
-                                background: 'rgba(255,255,255,0.1)',
-                                border: '1px dashed var(--line)',
-                                borderRadius: '8px',
-                                color: 'var(--text-primary)',
-                                cursor: 'pointer',
-                                width: '100%',
-                                transition: 'background 0.2s'
-                            }}
-                            onMouseOver={(e) => e.target.style.background = 'rgba(255,255,255,0.2)'}
-                            onMouseOut={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                        >
-                            {t('locationForm.selectPhotosPlaceholder')}
-                        </button>
-
-                        {/* Image Previews */}
-                        {formData.photos.length > 0 && (
-                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
-                                {formData.photos.map((photo, idx) => (
-                                    <div key={photo} className="photo-preview">
-                                        <img src={photo} alt="" />
-                                        <button
-                                            type="button"
-                                            title={t('locationForm.removePhoto')}
-                                            aria-label={`${t('locationForm.removePhoto')} ${idx + 1}`}
-                                            onClick={() => setFormData(prev => ({ ...prev, photos: prev.photos.filter(other => other !== photo) }))}
-                                        >
-                                            <X size={14} />
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    <button type="submit" className="submit-btn" disabled={isSubmitting}>
-                        {isSubmitting ? <><Loader2 className="spinner" size={16} /></> : t('locationForm.save')}
+                <div className="form-group">
+                    <label>{t('locationForm.selectPhotos')}</label>
+                    <button
+                        type="button"
+                        onClick={handleSelectPhotos}
+                        style={{
+                            padding: '10px',
+                            background: 'rgba(255,255,255,0.1)',
+                            border: '1px dashed var(--line)',
+                            borderRadius: '8px',
+                            color: 'var(--text-primary)',
+                            cursor: 'pointer',
+                            width: '100%',
+                            transition: 'background 0.2s'
+                        }}
+                        onMouseOver={(e) => e.target.style.background = 'rgba(255,255,255,0.2)'}
+                        onMouseOut={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
+                    >
+                        {t('locationForm.selectPhotosPlaceholder')}
                     </button>
-                </form>
-            </div>
-        </div>
+
+                    {/* Image Previews */}
+                    {formData.photos.length > 0 && (
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
+                            {formData.photos.map((photo, idx) => (
+                                <div key={photo} className="photo-preview">
+                                    <img src={photo} alt="" />
+                                    <button
+                                        type="button"
+                                        title={t('locationForm.removePhoto')}
+                                        aria-label={`${t('locationForm.removePhoto')} ${idx + 1}`}
+                                        onClick={() => setFormData(prev => ({ ...prev, photos: prev.photos.filter(other => other !== photo) }))}
+                                    >
+                                        <X size={14} />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <button type="submit" className="submit-btn" disabled={isSubmitting}>
+                    {isSubmitting ? <><Loader2 className="spinner" size={16} /></> : t('locationForm.save')}
+                </button>
+            </form>
+        </SidePanel>
     );
 }
