@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { storage } from '../storage';
-import { snoozeReminder } from '../storage/backupStatus';
+import { isClearedWhenIdle, snoozeReminder } from '../storage/backupStatus';
 import './BackupReminder.css';
 
 /** Memories live in this browser only, so ask for a backup now and then. */
@@ -18,7 +18,12 @@ export default function BackupReminder({ status, onChange }) {
     };
     return (
         <aside className="backup-reminder" aria-label={t('settings.exportBackup')}>
-            <p>{t(status.changes === 1 ? 'backup.oneChange' : 'backup.changes', { count: status.changes })}</p>
+            <p>
+                {status.isUnknown
+                    ? t('backup.unknown')
+                    : t(status.changes === 1 ? 'backup.oneChange' : 'backup.changes', { count: status.changes })}
+                {isClearedWhenIdle && ` ${t('backup.clearedWhenIdle')}`}
+            </p>
             <button type="button" onClick={backUp} disabled={isBusy}>{t('backup.now')}</button>
             <button type="button" className="is-quiet" onClick={() => { snoozeReminder(); onChange(); }}>{t('backup.later')}</button>
         </aside>
