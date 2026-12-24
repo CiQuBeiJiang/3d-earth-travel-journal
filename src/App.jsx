@@ -12,6 +12,7 @@ import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { storage } from './storage';
 import { parseDate, sortByDate, splitName, withName } from './utils/locations';
+import { loadCities, localizeName } from './utils/placeNames';
 import './App.css';
 
 const PLAY_STEP = 5500; // ms at each stop, including the flight there
@@ -28,7 +29,9 @@ function MainApp() {
   const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'settings' | 'shortcuts'
   const [journey, setJourney] = useState(null); // { stops, index } while playing
 
-  const { t } = useLanguage();
+  const [cities, setCities] = useState([]); // place names in both languages
+
+  const { t, language } = useLanguage();
   const { tags } = useTags();
 
   useEffect(() => {
@@ -41,15 +44,21 @@ function MainApp() {
       .finally(() => setIsLoaded(true));
   }, []);
 
+  useEffect(() => {
+    loadCities().then(setCities).catch(error => console.error('Failed to load place names:', error));
+  }, []);
+
   // Only offer tags that are in use, so a filter never leads to an empty globe
   const usedTags = useMemo(
     () => tags.filter(tag => locations.some(location => location.tags?.includes(tag.id))),
     [tags, locations]
   );
   const currentTag = usedTags.some(tag => tag.id === activeTag) ? activeTag : null;
+  // For display only: names follow the interface language, the stored ones stay as typed
   const visibleLocations = useMemo(
-    () => sortByDate(currentTag ? locations.filter(location => location.tags?.includes(currentTag)) : locations),
-    [locations, currentTag]
+    () => sortByDate(currentTag ? locations.filter(location => location.tags?.includes(currentTag)) : locations)
+      .map(location => ({ ...location, name: localizeName(location, language, cities) })),
+    [locations, currentTag, language, cities]
   );
 
   // The globe attaches its 3D objects to whatever it is given, and those cannot be saved
@@ -223,7 +232,7 @@ function MainApp() {
         <LocationForm onClose={() => setOpenDialog(null)} onSave={handleAddLocation} />
       )}
       {openDialog === 'edit' && selected && (
-        <LocationForm location={selected} onClose={() => setOpenDialog(null)} onSave={handleEditLocation} />
+        <LocationForm location={locations.find(location => location.id === selected.id)} onClose={() => setOpenDialog(null)} onSave={handleEditLocation} />
       )}
       {openDialog === 'settings' && (
         <SettingsPanel onClose={() => setOpenDialog(null)} onShowShortcuts={() => setOpenDialog('shortcuts')} />
