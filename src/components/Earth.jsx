@@ -8,10 +8,27 @@ import { useTags } from '../contexts/TagContext';
 
 const MARKER_ALTITUDE = 0.005;
 const NO_MARKERS = [];
+const arcColor = () => 'rgba(255, 194, 122, 0.95)';
+const PHONE_WIDTH = 768;
+const HALF_FOV = 25 * Math.PI / 180;
 
-export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = true, resetCamera = false, focusedLocationId = null }) {
+/** Altitude that fits the whole globe, stepping back further on narrow screens. */
+function homeAltitude({ width, height }) {
+    const halfWidth = Math.atan(Math.tan(HALF_FOV) * width / height);
+    return Math.max(2.2, 1.08 / Math.sin(halfWidth) - 1);
+}
+
+/** How far to move the globe left and up, in pixels, so the interface does not cover it. */
+function globeShift(layout, { width, height }) {
+    if (layout === 'full') return [0, 0];
+    if (layout === 'home') return [0, height * 0.055];
+    return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
+}
+
+export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = true, focusedLocation = null, layout = 'home' }) {
     const globeRef = useRef();
     const skyRef = useRef(null);
+    const shiftRef = useRef(null);
     const [earth, setEarth] = useState(null);
     const [markerLayer, setMarkerLayer] = useState(null);
     // Latest props for marker events, so the marker elements never need rebuilding for them
@@ -47,8 +64,6 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
                 controls.dampingFactor = 0.05;
             }
 
-            // Set initial camera position back a bit to see the whole earth
-            globeRef.current.pointOfView({ altitude: 2.2 }, 0);
         }
     }, []);
 
@@ -66,12 +81,20 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         }
     }, [autoRotate]);
 
-    // Reset camera to global view when requested
+    // Fly to the opened place, or back out to the whole globe
+    const isMounted = useRef(false);
     useEffect(() => {
-        if (resetCamera && globeRef.current) {
-            globeRef.current.pointOfView({ altitude: 2.2 }, 1000);
-        }
-    }, [resetCamera]);
+        const home = homeAltitude(dimensions);
+        const target = focusedLocation
+            ? { lat: focusedLocation.lat, lng: focusedLocation.lng, altitude: home * 0.68 }
+            : { altitude: home };
+        globeRef.current.pointOfView(target, isMounted.current ? 1200 : 0);
+        isMounted.current = true;
+    }, [focusedLocation, dimensions]);
+
+    useEffect(() => {
+        shiftRef.current = { ...dimensions, target: globeShift(layout, dimensions) };
+    }, [layout, dimensions]);
 
     // Realistic surface, clouds and atmosphere. Built once; both themes share the same planet.
     useEffect(() => {
@@ -89,11 +112,7 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         setEarth(instance);
 
         const markerLights = createMarkers({
-            onSelect: location => {
-                // Re-center camera on the clicked point
-                globe.pointOfView({ lat: location.lat, lng: location.lng, altitude: 1.5 }, 1200);
-                latest.current.onMarkerClick(location);
-            },
+            onSelect: location => latest.current.onMarkerClick(location),
             onHover: hovering => {
                 globe.controls().autoRotate = !hovering && latest.current.autoRotate;
             }
@@ -104,8 +123,17 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         // Runs right before each draw with that frame's camera, so light and sky never lag behind it
         const scene = globe.scene();
         const defaultHook = scene.onBeforeRender;
+        const shift = [...shiftRef.current.target];
+        let lastSeconds = performance.now() / 1000;
         scene.onBeforeRender = (_renderer, _scene, camera) => {
             const seconds = performance.now() / 1000;
+
+            const { width, height, target } = shiftRef.current;
+            const ease = 1 - Math.exp(-5 * (seconds - lastSeconds));
+            lastSeconds = seconds;
+            shift.forEach((value, i) => { shift[i] = value + (target[i] - value) * ease; });
+            camera.setViewOffset(width, height, shift[0], shift[1], width, height);
+
             instance.update(camera, seconds);
             sky.update(camera, seconds);
             markerLights.layout(seconds, project);
@@ -124,8 +152,8 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
     }, [theme]);
 
     useEffect(() => {
-        markerLayer?.setFocused(focusedLocationId);
-    }, [markerLayer, focusedLocationId]);
+        markerLayer?.setFocused(focusedLocation?.id ?? null);
+    }, [markerLayer, focusedLocation]);
 
     const markerElement = useCallback(
         location => markerLayer.createElement(location, tags.find(tag => tag.id === location.tags?.[0])),
@@ -157,11 +185,11 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
 
                 // Time-lapse Journey Arcs
                 arcsData={arcs}
-                arcColor={() => theme === 'space' ? "rgba(255, 255, 255, 0.8)" : "rgba(49, 130, 206, 0.8)"}
+                arcColor={arcColor}
                 arcDashLength={0.4}
                 arcDashGap={0.2}
                 arcDashAnimateTime={1500}
-                arcStroke={1.5}
+                arcStroke={0.5}
                 arcAltitudeAutoScale={0.2}
             />
         </div>

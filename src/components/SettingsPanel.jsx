@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { X, Globe, Download, Upload } from 'lucide-react';
+import { X, Download, Upload, Keyboard } from 'lucide-react';
 
-export default function SettingsPanel({ onClose, isImmersive, setIsImmersive }) {
+export default function SettingsPanel({ onClose, onShowShortcuts }) {
     const { language, setLanguage, t } = useLanguage();
     const { theme, toggleTheme, fontSize, setFontSize } = useTheme();
 
@@ -35,6 +35,8 @@ export default function SettingsPanel({ onClose, isImmersive, setIsImmersive }) 
                 padding: '32px',
                 width: '100%',
                 maxWidth: '400px',
+                maxHeight: '100%',
+                overflowY: 'auto',
                 color: 'var(--text-primary)',
                 boxShadow: '0 24px 48px rgba(0,0,0,0.3)'
             }}>
@@ -72,7 +74,7 @@ export default function SettingsPanel({ onClose, isImmersive, setIsImmersive }) 
                                 flex: 1,
                                 padding: '10px',
                                 background: language === 'en' ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                color: language === 'en' ? 'white' : 'var(--text-primary)',
+                                color: language === 'en' ? 'var(--on-accent)' : 'var(--text-primary)',
                                 border: '1px solid',
                                 borderColor: language === 'en' ? 'var(--accent-color)' : 'var(--glass-border)',
                                 borderRadius: '8px',
@@ -88,7 +90,7 @@ export default function SettingsPanel({ onClose, isImmersive, setIsImmersive }) 
                                 flex: 1,
                                 padding: '10px',
                                 background: language === 'zh' ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                color: language === 'zh' ? 'white' : 'var(--text-primary)',
+                                color: language === 'zh' ? 'var(--on-accent)' : 'var(--text-primary)',
                                 border: '1px solid',
                                 borderColor: language === 'zh' ? 'var(--accent-color)' : 'var(--glass-border)',
                                 borderRadius: '8px',
@@ -113,7 +115,7 @@ export default function SettingsPanel({ onClose, isImmersive, setIsImmersive }) 
                                 flex: 1,
                                 padding: '10px',
                                 background: theme === 'sky' ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                color: theme === 'sky' ? 'white' : 'var(--text-primary)',
+                                color: theme === 'sky' ? 'var(--on-accent)' : 'var(--text-primary)',
                                 border: '1px solid',
                                 borderColor: theme === 'sky' ? 'var(--accent-color)' : 'var(--glass-border)',
                                 borderRadius: '8px',
@@ -129,7 +131,7 @@ export default function SettingsPanel({ onClose, isImmersive, setIsImmersive }) 
                                 flex: 1,
                                 padding: '10px',
                                 background: theme === 'space' ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                color: theme === 'space' ? 'white' : 'var(--text-primary)',
+                                color: theme === 'space' ? 'var(--on-accent)' : 'var(--text-primary)',
                                 border: '1px solid',
                                 borderColor: theme === 'space' ? 'var(--accent-color)' : 'var(--glass-border)',
                                 borderRadius: '8px',
@@ -156,7 +158,7 @@ export default function SettingsPanel({ onClose, isImmersive, setIsImmersive }) 
                                     flex: 1,
                                     padding: '10px',
                                     background: fontSize === size ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                    color: fontSize === size ? 'white' : 'var(--text-primary)',
+                                    color: fontSize === size ? 'var(--on-accent)' : 'var(--text-primary)',
                                     border: '1px solid',
                                     borderColor: fontSize === size ? 'var(--accent-color)' : 'var(--glass-border)',
                                     borderRadius: '8px',
@@ -171,40 +173,25 @@ export default function SettingsPanel({ onClose, isImmersive, setIsImmersive }) 
                     </div>
                 </div>
 
-                {/* Immersive Mode Toggle */}
-                <div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', border: '1px solid var(--glass-border)' }}>
-                        <span style={{ color: 'var(--text-primary)' }}>{t('settings.immersive')}</span>
-                        <button
-                            onClick={() => {
-                                setIsImmersive(!isImmersive);
-                                onClose(); // Close settings to see the immersive effect
-                            }}
-                            style={{
-                                background: isImmersive ? '#4caf50' : 'rgba(255,255,255,0.2)',
-                                border: 'none',
-                                borderRadius: '16px',
-                                width: '44px',
-                                height: '24px',
-                                position: 'relative',
-                                cursor: 'pointer',
-                                transition: 'background 0.3s'
-                            }}
-                        >
-                            <div style={{
-                                width: '20px',
-                                height: '20px',
-                                background: 'white',
-                                borderRadius: '50%',
-                                position: 'absolute',
-                                top: '2px',
-                                left: isImmersive ? '22px' : '2px',
-                                transition: 'left 0.3s',
-                                boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-                            }} />
-                        </button>
-                    </div>
-                </div>
+                <button
+                    onClick={onShowShortcuts}
+                    style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        padding: '10px',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: 'var(--text-primary)',
+                        border: '1px solid var(--glass-border)',
+                        borderRadius: '8px',
+                        cursor: 'pointer'
+                    }}
+                >
+                    <Keyboard size={16} />
+                    {t('shortcuts.title')}
+                </button>
 
                 {/* Data Management */}
                 <div style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--glass-border)' }}>

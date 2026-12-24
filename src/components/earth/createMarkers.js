@@ -1,3 +1,4 @@
+import { splitName } from '../../utils/locations';
 import './markers.css';
 
 // Warm light for untagged places; tagged places glow in their tag colour
@@ -6,9 +7,6 @@ const LAYOUT_INTERVAL = 0.1; // seconds between label layout passes
 const LABEL_HEIGHT = 20;
 const LABEL_OFFSET = 14; // from the centre of the light to the label
 const PADDING = 4;
-
-// "Chengdu, China" -> "Chengdu"; the full name is shown in the details panel
-const shortName = name => (name || '').split(/[,，]/)[0].trim();
 
 const overlaps = (a, b) =>
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -41,7 +39,7 @@ export function createMarkers({ onSelect, onHover }) {
         light.className = 'marker-light';
         const label = document.createElement('span');
         label.className = 'marker-label';
-        label.textContent = shortName(data.name);
+        label.textContent = splitName(data.name).city;
         button.append(light, label);
         element.append(button);
 
