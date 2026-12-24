@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import Globe from 'react-globe.gl';
 import { createEarth, SUN_IN_VIEW } from './earth/createEarth';
 import { createSky } from './earth/createSky';
@@ -6,6 +6,7 @@ import { createMarkers } from './earth/createMarkers';
 import { createBorders } from './earth/createBorders';
 import { createRoute } from './earth/createRoute';
 import { createLandmarks, landmarkView } from './earth/createLandmarks';
+import { createSnapshot } from './earth/globeSnapshot';
 import { createVisitors } from './earth/createVisitors';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useGlobeSettings } from '../contexts/GlobeSettingsContext';
@@ -62,10 +63,12 @@ function globeShift(layout, { width, height }) {
     return width > PHONE_WIDTH ? [Math.min(240, width * 0.21), height * 0.055] : [0, height * 0.27];
 }
 
-export default function Earth({ markers, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, autoRotate = true, focusedLocation = null, focusedTrip = null, layout = 'home' }) {
+export default function Earth({ ref, markers, route, journeyStop = null, onMarkerClick, onMarkerHover, onCountriesChange, autoRotate = true, focusedLocation = null, focusedTrip = null, layout = 'home' }) {
     const globeRef = useRef();
     const containerRef = useRef(null);
     const shiftRef = useRef(null);
+    const snapshotRef = useRef(null);
+    useImperativeHandle(ref, () => ({ takeSnapshot: options => snapshotRef.current(options) }), []);
     const [earth, setEarth] = useState(null);
     const [markerLayer, setMarkerLayer] = useState(null);
     const [borderLayer, setBorderLayer] = useState(null);
@@ -151,7 +154,7 @@ export default function Earth({ markers, route, journeyStop = null, onMarkerClic
 
         const instance = createEarth({ radius: globe.getGlobeRadius() });
         globe.scene().add(instance.group);
-        instance.load(globe.renderer());
+        const earthReady = instance.load(globe.renderer());
 
         const sky = createSky({ sunInView: SUN_IN_VIEW, earthRadius: globe.getGlobeRadius() });
         globe.scene().add(sky.group);
@@ -167,6 +170,7 @@ export default function Earth({ markers, route, journeyStop = null, onMarkerClic
         globe.scene().add(borders.group);
         borders.load();
         setBorderLayer(borders);
+        snapshotRef.current = createSnapshot({ globe, earth: instance, earthReady, sky, borders });
 
         const routeLines = createRoute({ radius: globe.getGlobeRadius() });
         globe.scene().add(routeLines.group);
