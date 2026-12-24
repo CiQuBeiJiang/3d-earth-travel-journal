@@ -1,3 +1,5 @@
+import { listedCity, loadCities, nearestCity } from './placeNames';
+
 const SERVICE = 'https://nominatim.openstreetmap.org';
 
 async function request(path, params) {
@@ -15,6 +17,12 @@ export async function findPlace(name) {
     return found ? { lat: Number(found.lat), lng: Number(found.lon), names: bothNames(found.namedetails) } : null;
 }
 
+// Some places carry several spellings in one: "法国;法國"
+const firstSpelling = text => text?.split(';')[0].trim();
+// The map often answers with a part of the city: 青羊区, Chiyoda (千代田区), City of Westminster
+const isDistrict = (place, details) => /([区區]| District)$/.test(place)
+    || /[区區]$|^City of Westminster$|^(London|Royal) Borough /.test(details?.name ?? '');
+
 /** The city at a position: { name, names }, or null in the middle of nowhere. */
 export async function nameOfPlace({ lat, lng }, language) {
     const found = await request('reverse', {
@@ -22,10 +30,18 @@ export async function nameOfPlace({ lat, lng }, language) {
         lat: lat.toFixed(3),
         lon: lng.toFixed(3),
         zoom: 10, // city level
-        'accept-language': language === 'zh' ? 'zh-CN,zh,en' : 'en'
+        'accept-language': language === 'zh' ? 'zh-Hans,zh-CN,zh,en' : 'en'
     });
     const { city, town, village, municipality, county, state, country } = found.address ?? {};
-    const place = city || town || village || municipality || county || state;
-    if (!place) return null;
-    return { name: [place, country].filter(Boolean).join(', '), names: bothNames(found.namedetails) };
+    const place = firstSpelling(city || town || village || municipality || county || state);
+    const cities = await loadCities().catch(() => []);
+    const position = { lat, lng };
+    const listed = (place && listedCity(place, position, language, cities))
+        || ((!place || isDistrict(place, found.namedetails)) && nearestCity(position, language, cities));
+    if (!place && !listed) return null;
+    // The names belong to what was found at this level, which may be a borough of the city
+    const names = bothNames(found.namedetails);
+    const isSame = Object.values(found.namedetails ?? {}).includes(place);
+    const { name, names: known } = listed || { name: place, names: isSame ? names : { [language]: place } };
+    return { name: [name, firstSpelling(country)].filter(Boolean).join(', '), names: known };
 }
