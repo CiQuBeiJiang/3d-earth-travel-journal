@@ -31,6 +31,9 @@ uniform sampler2D cloudsMap;
 uniform vec3 sunDirection;
 uniform float cloudOffset;
 uniform float relief;
+uniform sampler2D highlightMap;
+uniform vec4 highlightArea;
+uniform float highlightStrength;
 varying vec2 vUv;
 varying vec3 vNormalW;
 varying vec3 vPosW;
@@ -86,6 +89,12 @@ void main() {
   float rim = 1.0 - max(dot(N, V), 0.0);
   vec3 haze = mix(vec3(0.55, 0.24, 0.12), vec3(0.20, 0.46, 0.95), smoothstep(-0.04, 0.20, sun));
   color = mix(color, haze * 0.95, daylight * (0.03 + 0.60 * pow(rim, 3.8)));
+
+  // 鼠标指到的国家：叠一层很薄的暖光
+  vec2 highlightUv = (vUv - highlightArea.xy) / (highlightArea.zw - highlightArea.xy);
+  vec2 within = step(vec2(0.0), highlightUv) * step(highlightUv, vec2(1.0));
+  float highlighted = texture2D(highlightMap, highlightUv).r * within.x * within.y * highlightStrength;
+  color = mix(color, vec3(1.0, 0.62, 0.28), highlighted * 0.24);
 
   gl_FragColor = vec4(filmic(color), 1.0);
   #include <colorspace_fragment>

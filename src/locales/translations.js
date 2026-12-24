@@ -22,9 +22,6 @@ export const translations = {
         settings: {
             title: 'Settings',
             language: 'Language',
-            theme: 'Theme',
-            themeSky: 'Sky',
-            themeSpace: 'Space',
             fontSize: {
                 title: 'Font Size',
                 small: 'Small',
@@ -109,9 +106,6 @@ export const translations = {
         settings: {
             title: '系统设置',
             language: '界面语言',
-            theme: '主题模式',
-            themeSky: '白昼天空',
-            themeSpace: '深空宇宙',
             fontSize: {
                 title: '字体大小',
                 small: '小',

@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { useTheme } from '../contexts/ThemeContext';
+import { useFontSize } from '../contexts/FontSizeContext';
 import { X, Download, Upload, Keyboard } from 'lucide-react';
 
 export default function SettingsPanel({ onClose, onShowShortcuts }) {
     const { language, setLanguage, t } = useLanguage();
-    const { theme, toggleTheme, fontSize, setFontSize } = useTheme();
+    const { fontSize, setFontSize } = useFontSize();
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -99,47 +99,6 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                             }}
                         >
                             中文
-                        </button>
-                    </div>
-                </div>
-
-                {/* Theme Settings */}
-                <div style={{ marginBottom: '24px' }}>
-                    <label style={{ display: 'block', marginBottom: '12px', color: 'var(--text-secondary)' }}>
-                        {t('settings.theme')}
-                    </label>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            onClick={() => { if (theme !== 'sky') toggleTheme(); }}
-                            style={{
-                                flex: 1,
-                                padding: '10px',
-                                background: theme === 'sky' ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                color: theme === 'sky' ? 'var(--on-accent)' : 'var(--text-primary)',
-                                border: '1px solid',
-                                borderColor: theme === 'sky' ? 'var(--accent-color)' : 'var(--glass-border)',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s'
-                            }}
-                        >
-                            {t('settings.themeSky')}
-                        </button>
-                        <button
-                            onClick={() => { if (theme !== 'space') toggleTheme(); }}
-                            style={{
-                                flex: 1,
-                                padding: '10px',
-                                background: theme === 'space' ? 'var(--accent-color)' : 'rgba(255,255,255,0.05)',
-                                color: theme === 'space' ? 'var(--on-accent)' : 'var(--text-primary)',
-                                border: '1px solid',
-                                borderColor: theme === 'space' ? 'var(--accent-color)' : 'var(--glass-border)',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s'
-                            }}
-                        >
-                            {t('settings.themeSpace')}
                         </button>
                     </div>
                 </div>

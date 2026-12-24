@@ -3,7 +3,8 @@ import Globe from 'react-globe.gl';
 import { createEarth, SUN_IN_VIEW } from './earth/createEarth';
 import { createSky } from './earth/createSky';
 import { createMarkers } from './earth/createMarkers';
-import { useTheme } from '../contexts/ThemeContext';
+import { createBorders } from './earth/createBorders';
+import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 
 const MARKER_ALTITUDE = 0.005;
@@ -27,13 +28,14 @@ function globeShift(layout, { width, height }) {
 
 export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = true, focusedLocation = null, layout = 'home' }) {
     const globeRef = useRef();
-    const skyRef = useRef(null);
+    const containerRef = useRef(null);
     const shiftRef = useRef(null);
     const [earth, setEarth] = useState(null);
     const [markerLayer, setMarkerLayer] = useState(null);
+    const [borderLayer, setBorderLayer] = useState(null);
     // Latest props for marker events, so the marker elements never need rebuilding for them
     const latest = useRef({});
-    const { theme } = useTheme();
+    const { language } = useLanguage();
     const { tags } = useTags();
     const [dimensions, setDimensions] = useState({
         width: window.innerWidth,
@@ -96,7 +98,7 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         shiftRef.current = { ...dimensions, target: globeShift(layout, dimensions) };
     }, [layout, dimensions]);
 
-    // Realistic surface, clouds and atmosphere. Built once; both themes share the same planet.
+    // Realistic surface, clouds and atmosphere. Built once.
     useEffect(() => {
         const globe = globeRef.current;
         if (!globe) return;
@@ -108,8 +110,16 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
         const sky = createSky({ sunInView: SUN_IN_VIEW });
         globe.scene().add(sky.group);
         sky.load(globe.renderer());
-        skyRef.current = sky;
         setEarth(instance);
+
+        const borders = createBorders({
+            radius: globe.getGlobeRadius(),
+            container: containerRef.current,
+            highlight: instance.highlight
+        });
+        globe.scene().add(borders.group);
+        borders.load().catch(error => console.error('Failed to load borders:', error));
+        setBorderLayer(borders);
 
         const markerLights = createMarkers({
             onSelect: location => latest.current.onMarkerClick(location),
@@ -137,19 +147,20 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
             instance.update(camera, seconds);
             sky.update(camera, seconds);
             markerLights.layout(seconds, project);
+            borders.update(camera, seconds);
         };
 
         return () => {
             scene.onBeforeRender = defaultHook;
             instance.dispose();
             sky.dispose();
+            borders.dispose();
         };
     }, []);
 
-    // The starry sky belongs to the space theme only
     useEffect(() => {
-        if (skyRef.current) skyRef.current.group.visible = theme === 'space';
-    }, [theme]);
+        borderLayer?.setLanguage(language);
+    }, [borderLayer, language]);
 
     useEffect(() => {
         markerLayer?.setFocused(focusedLocation?.id ?? null);
@@ -165,7 +176,7 @@ export default function Earth({ markers, arcs = [], onMarkerClick, autoRotate = 
     );
 
     return (
-        <div style={{ width: '100%', height: '100%', cursor: 'grab', position: 'relative', zIndex: 5 }}>
+        <div ref={containerRef} style={{ width: '100%', height: '100%', cursor: 'grab', position: 'relative', zIndex: 5 }}>
             <Globe
                 ref={globeRef}
                 width={dimensions.width}

@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
 import Earth from './components/Earth';
-import BackgroundElements from './components/BackgroundElements';
 import LocationDetails from './components/LocationDetails';
 import LocationForm from './components/LocationForm';
 import SettingsPanel from './components/SettingsPanel';
 import ShortcutModal from './components/ShortcutModal';
 import Timeline from './components/Timeline';
-import { ThemeProvider } from './contexts/ThemeContext';
+import { FontSizeProvider } from './contexts/FontSizeContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { travelData } from './data/travelData';
@@ -126,8 +125,6 @@ function MainApp() {
 
   return (
     <div className={className}>
-      <BackgroundElements />
-
       <Earth
         markers={visibleLocations}
         arcs={routeArcs}
@@ -205,11 +202,11 @@ function MainApp() {
 function App() {
   return (
     <LanguageProvider>
-      <ThemeProvider>
+      <FontSizeProvider>
         <TagProvider>
           <MainApp />
         </TagProvider>
-      </ThemeProvider>
+      </FontSizeProvider>
     </LanguageProvider>
   );
 }
