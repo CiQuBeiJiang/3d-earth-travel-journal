@@ -4,6 +4,8 @@ import { createEarth, SUN_IN_VIEW } from './earth/createEarth';
 import { createSky } from './earth/createSky';
 import { createMarkers } from './earth/createMarkers';
 import { createBorders } from './earth/createBorders';
+import { createLandmarks, landmarkView } from './earth/createLandmarks';
+import { createVisitors } from './earth/createVisitors';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useGlobeSettings } from '../contexts/GlobeSettingsContext';
 import { useTags } from '../contexts/TagContext';
@@ -12,6 +14,7 @@ const MARKER_ALTITUDE = 0.005;
 const NO_MARKERS = [];
 const arcColor = () => 'rgba(255, 194, 122, 0.95)';
 const ROTATION_SPEED = { stop: 0, slow: 0.3, medium: 0.7, fast: 1.8 };
+const FLAG_COLOR = '#ffb45e';
 const PHONE_WIDTH = 768;
 const HALF_FOV = 25 * Math.PI / 180;
 
@@ -19,6 +22,11 @@ const HALF_FOV = 25 * Math.PI / 180;
 function homeAltitude({ width, height }) {
     const halfWidth = Math.atan(Math.tan(HALF_FOV) * width / height);
     return Math.max(2.2, 1.08 / Math.sin(halfWidth) - 1);
+}
+
+/** The camera for an opened place: closer in, and tilted so its landmark is seen from the side. */
+function placeView(place, dimensions) {
+    return landmarkView(place, homeAltitude(dimensions) * 0.55, HALF_FOV);
 }
 
 /** How far to move the globe left and up, in pixels, so the interface does not cover it. */
@@ -35,6 +43,7 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
     const [earth, setEarth] = useState(null);
     const [markerLayer, setMarkerLayer] = useState(null);
     const [borderLayer, setBorderLayer] = useState(null);
+    const [landmarkLayer, setLandmarkLayer] = useState(null);
     // Latest props for marker events, so the marker elements never need rebuilding for them
     const latest = useRef({});
     const { language } = useLanguage();
@@ -93,17 +102,20 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
     // Fly to the opened place, or back out to the whole globe
     const isMounted = useRef(false);
     useEffect(() => {
-        const home = homeAltitude(dimensions);
         const target = focusedLocation
-            ? { lat: focusedLocation.lat, lng: focusedLocation.lng, altitude: home * 0.68 }
-            : { altitude: home };
+            ? placeView(focusedLocation, dimensions).pointOfView
+            : { altitude: homeAltitude(dimensions) };
         globeRef.current.pointOfView(target, isMounted.current ? 1200 : 0);
         isMounted.current = true;
     }, [focusedLocation, dimensions]);
 
     useEffect(() => {
-        shiftRef.current = { ...dimensions, target: globeShift(layout, dimensions) };
-    }, [layout, dimensions]);
+        const [left, up] = globeShift(layout, dimensions);
+        // Bring the opened place to the middle, slightly low to leave room for its landmark
+        const drop = dimensions.width > PHONE_WIDTH ? 0.16 : 0.03;
+        const lift = focusedLocation ? (placeView(focusedLocation, dimensions).lift + drop) * dimensions.height / 2 : 0;
+        shiftRef.current = { ...dimensions, target: [left, up - lift] };
+    }, [layout, dimensions, focusedLocation]);
 
     // Realistic surface, clouds and atmosphere. Built once.
     useEffect(() => {
@@ -128,6 +140,13 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
         globe.scene().add(borders.group);
         borders.load();
         setBorderLayer(borders);
+
+        const landmarks = createLandmarks({ radius: globe.getGlobeRadius(), sunInView: SUN_IN_VIEW });
+        globe.scene().add(landmarks.group);
+        setLandmarkLayer(landmarks);
+
+        const visitors = createVisitors({ radius: globe.getGlobeRadius(), sunInView: SUN_IN_VIEW });
+        globe.scene().add(visitors.group);
 
         const markerLights = createMarkers({
             onSelect: location => latest.current.onMarkerClick(location),
@@ -156,6 +175,8 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
             sky.update(camera, seconds);
             markerLights.layout(seconds, project);
             borders.update(camera, seconds);
+            landmarks.update(camera, seconds);
+            visitors.update(camera, seconds);
         };
 
         return () => {
@@ -163,6 +184,8 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
             instance.dispose();
             sky.dispose();
             borders.dispose();
+            landmarks.dispose();
+            visitors.dispose();
         };
     }, []);
 
@@ -184,6 +207,13 @@ export default function Earth({ markers, arcs = [], onMarkerClick, onCountriesCh
     useEffect(() => {
         markerLayer?.setFocused(focusedLocation?.id ?? null);
     }, [markerLayer, focusedLocation]);
+
+    const flagColor = tags.find(tag => tag.id === focusedLocation?.tags?.[0])?.color || FLAG_COLOR;
+    const isPhone = dimensions.width <= PHONE_WIDTH;
+    useEffect(() => {
+        // The camera stays further out on phones
+        landmarkLayer?.setFocused(focusedLocation, flagColor, isPhone ? 1.4 : 1);
+    }, [landmarkLayer, focusedLocation, flagColor, isPhone]);
 
     const markerElement = useCallback(
         location => markerLayer.createElement(location, tags.find(tag => tag.id === location.tags?.[0])),

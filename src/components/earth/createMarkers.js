@@ -6,6 +6,7 @@ const DEFAULT_COLOR = '#ffb45e';
 const LAYOUT_INTERVAL = 0.1; // seconds between label layout passes
 const LABEL_HEIGHT = 20;
 const LABEL_OFFSET = 14; // from the centre of the light to the label
+const LABEL_DROP = 48; // the opened place has a landmark on it, so its name goes below
 const PADDING = 4;
 
 const overlaps = (a, b) =>
@@ -112,6 +113,15 @@ export function createMarkers({ onSelect, onHover }) {
         shown.forEach(marker => {
             const width = marker.label.offsetWidth;
             const boxFor = side => {
+                if (marker.data.id === focusedId) {
+                    return {
+                        left: marker.x - width / 2 - PADDING,
+                        right: marker.x + width / 2 + PADDING,
+                        top: marker.y + LABEL_DROP - LABEL_HEIGHT / 2,
+                        bottom: marker.y + LABEL_DROP + LABEL_HEIGHT / 2,
+                        owner: marker
+                    };
+                }
                 const left = side === 'right' ? marker.x + LABEL_OFFSET : marker.x - LABEL_OFFSET - width;
                 return {
                     left: left - PADDING,
