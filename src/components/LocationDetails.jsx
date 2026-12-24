@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Route, Trash2, X } from 'lucide-react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 import { formatDate, splitName, tagLabel } from '../utils/locations';
 import { photoIndex, photosInText } from '../utils/story';
+import { tripOf } from '../utils/trips';
 import './LocationDetails.css';
 
 function Photos({ photos, name }) {
@@ -65,10 +66,11 @@ function Story({ text, photos = [] }) {
     );
 }
 
-function Memory({ location }) {
+function Memory({ location, onOpenTrip }) {
     const { t, language } = useLanguage();
     const { tags } = useTags();
     const { city, region } = splitName(location.name);
+    const trip = tripOf(location);
     const ownTags = (location.tags || []).map(id => tags.find(tag => tag.id === id)).filter(Boolean);
 
     // Photos inside the text are not repeated on top, unless there would be none at all
@@ -78,6 +80,12 @@ function Memory({ location }) {
 
     return (
         <div className="details-scroll">
+            {trip && (
+                <button type="button" className="details-trip" onClick={() => onOpenTrip(trip)} title={t('trips.open')}>
+                    <Route size={16} />
+                    <span>{trip}</span>
+                </button>
+            )}
             {onTop.length > 0 && <Photos photos={onTop} name={location.name} />}
             <p className="details-meta">
                 <span className="details-date">{formatDate(location.date, language)}</span>
@@ -91,7 +99,7 @@ function Memory({ location }) {
     );
 }
 
-export default function LocationDetails({ location, previous, next, onSelect, onClose, onEdit, onDelete }) {
+export default function LocationDetails({ location, previous, next, onSelect, onOpenTrip, onClose, onEdit, onDelete }) {
     const { t } = useLanguage();
     // Keep the last memory on screen while the panel slides out
     const [shown, setShown] = useState(location);
@@ -134,7 +142,7 @@ export default function LocationDetails({ location, previous, next, onSelect, on
                             <X size={22} />
                         </button>
                     </div>
-                    <Memory key={shown.id} location={shown} />
+                    <Memory key={shown.id} location={shown} onOpenTrip={onOpenTrip} />
                     <nav className="details-nav">
                         {previous && (
                             <button type="button" onClick={() => onSelect(previous)} aria-label={`${t('locationDetails.previous')}: ${previous.name}`}>
