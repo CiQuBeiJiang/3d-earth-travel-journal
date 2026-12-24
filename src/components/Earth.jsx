@@ -139,8 +139,8 @@ export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journe
     }, []);
 
     useEffect(() => {
-        latest.current = { autoRotate, isPaused, onMarkerClick, onMarkerHover };
-    }, [autoRotate, isPaused, onMarkerClick, onMarkerHover]);
+        latest.current = { autoRotate, isPaused, isFilm: flightTime !== null, onMarkerClick, onMarkerHover };
+    }, [autoRotate, isPaused, flightTime, onMarkerClick, onMarkerHover]);
 
     // Update auto-rotate when prop changes
     useEffect(() => {
@@ -255,6 +255,7 @@ export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journe
         globe.scene().add(visitors.group);
 
         const markerLights = createMarkers({
+            canvas: globe.renderer().domElement,
             onSelect: (location, element) => latest.current.onMarkerClick(location, element),
             onHover: (location, element, pointerType) => {
                 // No damped motion either, or the globe coasts on and the light slides away from the pointer
@@ -286,7 +287,10 @@ export default function Earth({ ref, markers, wishes = NO_MARKERS, route, journe
 
             instance.update(camera, seconds);
             sky.update(camera, seconds);
-            markerLights.layout(seconds, project);
+            // A film opens the photos itself
+            const altitude = camera.position.length() / globe.getGlobeRadius() - 1;
+            const closeness = latest.current.isFilm ? Infinity : altitude / homeAltitude({ width, height });
+            markerLights.layout(seconds, project, { closeness, width, height });
             borders.update(camera, seconds);
             routeLines.update(seconds);
             landmarks.update(camera, seconds);
