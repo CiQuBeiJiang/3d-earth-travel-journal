@@ -4,6 +4,7 @@
   height: 100%;
   position: relative;
   overflow: hidden;
+  overflow: clip; /* unlike hidden, focus in a panel sliding in cannot scroll the page sideways */
 }
 
 @keyframes fadeIn {
