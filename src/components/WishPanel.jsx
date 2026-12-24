@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Pencil, Trash2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useGlobeSettings } from '../contexts/GlobeSettingsContext';
 import { splitName } from '../utils/locations';
 import { findPlace } from '../utils/geocode';
 import SidePanel from './SidePanel';
@@ -139,9 +140,22 @@ function Wish({ wish, isOpen, onOpen, onVisited, onEditNote, onDelete }) {
 /** The places still to visit. The opened one is also in view on the globe. */
 export default function WishPanel({ wishes, openId, onOpen, onAdd, onVisited, onEditNote, onDelete, onClose }) {
     const { t } = useLanguage();
+    const { globeSettings, updateGlobeSetting } = useGlobeSettings();
+    const isShown = globeSettings.wishes === 'show';
     return (
         <SidePanel title={t('wishes.title')} onClose={onClose} className="wish-panel">
             <AddWish onAdd={onAdd} />
+            {wishes.length > 0 && (
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isShown}
+                    className="wish-switch"
+                    onClick={() => updateGlobeSetting('wishes', isShown ? 'hide' : 'show')}
+                >
+                    {t('wishes.showOnGlobe')}
+                </button>
+            )}
             {wishes.length ? (
                 <ul className="wish-list">
                     {wishes.map(wish => (

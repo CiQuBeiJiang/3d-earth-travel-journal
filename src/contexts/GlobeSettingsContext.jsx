@@ -6,9 +6,10 @@ const STORAGE_KEY = 'app-globe';
 export const GLOBE_OPTIONS = {
     direction: ['right', 'left'],
     speed: ['stop', 'slow', 'medium', 'fast'],
-    borders: ['off', 'thin', 'thick']
+    borders: ['off', 'thin', 'thick'],
+    wishes: ['show', 'hide']
 };
-const DEFAULTS = { direction: 'right', speed: 'medium', borders: 'thin' };
+const DEFAULTS = { direction: 'right', speed: 'medium', borders: 'thin', wishes: 'show' };
 
 const read = () => {
     let saved = {};
