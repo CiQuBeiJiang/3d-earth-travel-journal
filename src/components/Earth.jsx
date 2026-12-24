@@ -14,6 +14,7 @@ import { useTags } from '../contexts/TagContext';
 const MARKER_ALTITUDE = 0.005;
 const NO_MARKERS = [];
 const ROTATION_SPEED = { stop: 0, slow: 0.3, medium: 0.7, fast: 1.8 };
+const DAMPING = 0.05;
 const FLAG_COLOR = '#ffb45e';
 const PHONE_WIDTH = 768;
 const HALF_FOV = 25 * Math.PI / 180;
@@ -75,7 +76,7 @@ export default function Earth({ markers, route, journeyStop = null, onMarkerClic
             if (controls) {
                 controls.autoRotate = true;
                 controls.enableDamping = true;
-                controls.dampingFactor = 0.05;
+                controls.dampingFactor = DAMPING;
             }
 
         }
@@ -156,7 +157,11 @@ export default function Earth({ markers, route, journeyStop = null, onMarkerClic
         const markerLights = createMarkers({
             onSelect: (location, element) => latest.current.onMarkerClick(location, element),
             onHover: (location, element, pointerType) => {
-                globe.controls().autoRotate = !location && latest.current.autoRotate;
+                // No damped motion either, or the globe coasts on and the light slides away from the pointer
+                Object.assign(globe.controls(), {
+                    autoRotate: !location && latest.current.autoRotate,
+                    dampingFactor: location ? 0 : DAMPING
+                });
                 if (pointerType === 'mouse') latest.current.onMarkerHover(location, element);
             }
         });
