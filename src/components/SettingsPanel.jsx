@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFontSize } from '../contexts/FontSizeContext';
 import { GLOBE_OPTIONS, useGlobeSettings } from '../contexts/GlobeSettingsContext';
 import { Download, Upload, Keyboard } from 'lucide-react';
 import { storage } from '../storage';
+import { getStatus, hasCloud, subscribe } from '../storage/account';
 import { getBackupStatus, isClearedWhenIdle } from '../storage/backupStatus';
+import CloudSection from './CloudSection';
 import SidePanel from './SidePanel';
 
 function OptionRow({ label, options, value, onChange }) {
@@ -48,6 +50,7 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
     const { fontSize, setFontSize } = useFontSize();
     const { globeSettings, updateGlobeSetting } = useGlobeSettings();
 
+    const { mode } = useSyncExternalStore(subscribe, getStatus);
     const [exported, setExported] = useState(null); // { memories, photos } after a backup made here
     const { backedUpAt } = getBackupStatus();
     const lastBackup = backedUpAt
@@ -119,8 +122,10 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                 {t('shortcuts.title')}
             </button>
 
+            {hasCloud && <CloudSection />}
+
             {/* Data Management */}
-            <div style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--glass-border)' }}>
+            {mode !== 'visitor' && <div style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--glass-border)' }}>
                 <label style={{ display: 'block', marginBottom: '12px', color: 'var(--text-secondary)' }}>
                     {t('settings.dataManagement')}
                 </label>
@@ -166,18 +171,18 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
                         {t('settings.importBackup')}
                     </button>
                 </div>
-                {!window.electronAPI && (
+                {!window.electronAPI && (mode === 'local' || exported) && (
                     <p role="status" style={{ marginTop: '12px', fontSize: '0.9em', lineHeight: 1.6, color: exported || backedUpAt ? 'var(--text-primary)' : 'var(--accent-color)' }}>
                         {exported ? t('backup.checked', exported) : lastBackup}
                     </p>
                 )}
                 {!window.electronAPI && (
                     <p style={{ marginTop: '12px', fontSize: '0.85em', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                        {t('settings.storedInBrowser')}
-                        {isClearedWhenIdle && ` ${t('backup.clearedWhenIdle')} ${t('backup.restoreHint')}`}
+                        {t(mode === 'owner' ? 'cloud.backupHint' : 'settings.storedInBrowser')}
+                        {mode === 'local' && isClearedWhenIdle && ` ${t('backup.clearedWhenIdle')} ${t('backup.restoreHint')}`}
                     </p>
                 )}
-            </div>
+            </div>}
         </SidePanel>
     );
 }

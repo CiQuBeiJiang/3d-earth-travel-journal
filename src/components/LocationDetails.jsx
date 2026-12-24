@@ -155,7 +155,7 @@ function Memory({ location, onOpenTrip }) {
     );
 }
 
-export default function LocationDetails({ location, previous, next, onSelect, onOpenTrip, onClose, onEdit, onShare, onDelete }) {
+export default function LocationDetails({ location, previous, next, onSelect, onOpenTrip, onClose, canEdit, onEdit, onShare, onDelete }) {
     const { t } = useLanguage();
     // Keep the last memory on screen while the panel slides out
     const [shown, setShown] = useState(location);
@@ -175,23 +175,27 @@ export default function LocationDetails({ location, previous, next, onSelect, on
                         >
                             <Share2 size={18} />
                         </button>
-                        <button
-                            type="button"
-                            className="icon-button"
-                            title={t('locationDetails.edit')}
-                            aria-label={t('locationDetails.edit')}
-                            onClick={onEdit}
-                        >
-                            <Pencil size={18} />
-                        </button>
-                        <MoreMenu
-                            key={shown.id}
-                            onDelete={() => {
-                                if (window.confirm(t('locationDetails.deleteConfirm', { city: shown.name }))) {
-                                    onDelete(shown.id);
-                                }
-                            }}
-                        />
+                        {canEdit && (
+                            <>
+                                <button
+                                    type="button"
+                                    className="icon-button"
+                                    title={t('locationDetails.edit')}
+                                    aria-label={t('locationDetails.edit')}
+                                    onClick={onEdit}
+                                >
+                                    <Pencil size={18} />
+                                </button>
+                                <MoreMenu
+                                    key={shown.id}
+                                    onDelete={() => {
+                                        if (window.confirm(t('locationDetails.deleteConfirm', { city: shown.name }))) {
+                                            onDelete(shown.id);
+                                        }
+                                    }}
+                                />
+                            </>
+                        )}
                         <button
                             type="button"
                             className="icon-button"

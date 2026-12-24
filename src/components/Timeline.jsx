@@ -217,16 +217,18 @@ export default function Timeline({
                         {t('film.open')}
                     </button>
                 )}
-                {locations.length > 0 && (
+                {onNewTrip && locations.length > 0 && (
                     <button type="button" className="timeline-new-trip" onClick={onNewTrip}>
                         <Route size={16} />
                         {t('trips.new')}
                     </button>
                 )}
-                <button type="button" className="timeline-new-trip" onClick={onImport}>
-                    <Images size={16} />
-                    {t('photoImport.open')}
-                </button>
+                {onImport && (
+                    <button type="button" className="timeline-new-trip" onClick={onImport}>
+                        <Images size={16} />
+                        {t('photoImport.open')}
+                    </button>
+                )}
             </div>
             <div className="timeline-row">
                 {locations.length > 1 && (
@@ -299,10 +301,12 @@ export default function Timeline({
                         ))}
                     </div>
                 </div>
-                <button type="button" className="timeline-add" onClick={onAdd} aria-label={t('app.addMemory')}>
-                    <Plus size={18} />
-                    <span>{t('app.addMemory')}</span>
-                </button>
+                {onAdd && (
+                    <button type="button" className="timeline-add" onClick={onAdd} aria-label={t('app.addMemory')}>
+                        <Plus size={18} />
+                        <span>{t('app.addMemory')}</span>
+                    </button>
+                )}
             </div>
         </div>
     );

@@ -20,25 +20,44 @@ export function pickFiles({ accept, multiple = false }) {
     });
 }
 
+// How JPEG, PNG and WebP mark what a camera or phone wrote down, the position included
+const METADATA = ['Exif\0\0', 'eXIf', 'EXIF', 'http://ns.adobe.com/', 'XML:com.adobe.xmp', 'Photoshop 3.0', 'Raw profile type'];
+
+async function hasMetadata(blob) {
+    const bytes = new TextDecoder('latin1').decode(await blob.arrayBuffer());
+    return METADATA.some(mark => bytes.includes(mark));
+}
+
+/** The same picture without where and how it was taken, for anything that leaves this browser. */
+export async function withoutMetadata(blob) {
+    if (blob.type === 'image/gif' || (PHOTO_TYPES.includes(blob.type) && !await hasMetadata(blob))) return blob;
+    return redraw(blob, { mustRedraw: true });
+}
+
 /** Shrinks photos larger than `maxSide`. Rejects when the browser cannot read the image. */
-export async function shrinkPhoto(file, maxSide = MAX_SIDE) {
+export const shrinkPhoto = (file, maxSide = MAX_SIDE) => redraw(file, { maxSide, mustRedraw: isHeic(file) });
+
+async function redraw(file, { maxSide = MAX_SIDE, mustRedraw = false } = {}) {
     const image = await createImageBitmap(file);
     try {
         const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-        const mustConvert = isHeic(file);
-        if ((scale === 1 && !mustConvert) || file.type === 'image/gif') return file; // a canvas would freeze an animation
+        if (file.type === 'image/gif' || (scale === 1 && !mustRedraw)) return file; // a canvas would freeze an animation
 
+        const type = mustRedraw && file.type === 'image/png' ? 'image/png' : 'image/jpeg';
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(image.width * scale);
         canvas.height = Math.round(image.height * scale);
         const context = canvas.getContext('2d');
-        context.fillStyle = '#fff'; // JPEG has no transparency
-        context.fillRect(0, 0, canvas.width, canvas.height);
+        if (type === 'image/jpeg') {
+            context.fillStyle = '#fff'; // JPEG has no transparency
+            context.fillRect(0, 0, canvas.width, canvas.height);
+        }
         context.imageSmoothingQuality = 'high';
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
-        if (!blob && mustConvert) throw new Error('Could not convert the photo');
-        return blob && (mustConvert || blob.size < file.size) ? blob : file;
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, type, QUALITY));
+        if (mustRedraw && !blob) throw new Error('Could not convert the photo');
+        if (mustRedraw) return blob;
+        return blob && blob.size < file.size ? blob : file;
     } finally {
         image.close();
     }
