@@ -25,7 +25,7 @@ function MainApp() {
   const [isRotating, setIsRotating] = useState(true);
   const [isImmersive, setIsImmersive] = useState(false);
   const [countryCount, setCountryCount] = useState(0);
-  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'settings' | 'shortcuts'
+  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'settings' | 'shortcuts'
   const [journey, setJourney] = useState(null); // { stops, index } while playing
 
   const { t } = useLanguage();
@@ -94,6 +94,12 @@ function MainApp() {
     if (!await updateLocations([...locations, location])) throw new Error(t('locationForm.saveFailed'));
     setActiveTag(null); // the new place may not carry the current tag
     select(location);
+  };
+
+  const handleEditLocation = async location => {
+    const updated = locations.map(existing => (existing.id === location.id ? location : existing));
+    if (!await updateLocations(updated)) throw new Error(t('locationForm.saveFailed'));
+    if (currentTag && !location.tags?.includes(currentTag)) setActiveTag(null); // keep it on screen
   };
 
   const handleDeleteLocation = async id => {
@@ -206,11 +212,18 @@ function MainApp() {
         next={selected && visibleLocations[selectedIndex + 1]}
         onSelect={select}
         onClose={deselect}
+        onEdit={() => {
+          setJourney(null); // stay on this stop while editing
+          setOpenDialog('edit');
+        }}
         onDelete={handleDeleteLocation}
       />
 
       {openDialog === 'form' && (
-        <LocationForm onClose={() => setOpenDialog(null)} onAddLocation={handleAddLocation} />
+        <LocationForm onClose={() => setOpenDialog(null)} onSave={handleAddLocation} />
+      )}
+      {openDialog === 'edit' && selected && (
+        <LocationForm location={selected} onClose={() => setOpenDialog(null)} onSave={handleEditLocation} />
       )}
       {openDialog === 'settings' && (
         <SettingsPanel onClose={() => setOpenDialog(null)} onShowShortcuts={() => setOpenDialog('shortcuts')} />
