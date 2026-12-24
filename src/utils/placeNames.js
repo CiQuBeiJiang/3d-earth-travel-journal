@@ -21,7 +21,7 @@ export function loadCities() {
     return cities;
 }
 
-function findCity(name, { lat, lng }, rows) {
+function findRow(name, { lat, lng }, rows) {
     const key = toKey(name);
     const shrink = Math.cos(lat * Math.PI / 180);
     let best = null;
@@ -34,7 +34,12 @@ function findCity(name, { lat, lng }, rows) {
             bestDistance = distance;
         }
     });
-    return best && { zh: best[2], en: best[3] };
+    return best;
+}
+
+function findCity(name, position, rows) {
+    const row = findRow(name, position, rows);
+    return row && { zh: row[2], en: row[3] };
 }
 
 const displayNames = {};
@@ -74,4 +79,18 @@ export function localizeName(location, language, rows = []) {
     const newRegion = code ? countryName(code, language) : region;
     if (newCity === city && newRegion === region) return location.name;
     return [newCity, newRegion].filter(Boolean).join(', ');
+}
+
+/** Every known name of a place and its country, in both languages, for searching. */
+export function placeNames(location, rows = []) {
+    const { city, region } = splitName(location.name);
+    const row = city && findRow(city, location, rows);
+    const code = region && findCountry(region.split(', ').pop());
+    return [...new Set([
+        location.name,
+        ...(row ? row.slice(2) : Object.values(location.names || {})),
+        ...(code ? ['zh', 'en'].map(language => countryName(code, language)) : []),
+        // Common short forms such as USA and UK
+        ...Object.keys(OTHER_COUNTRY_NAMES).filter(key => key.length <= 3 && OTHER_COUNTRY_NAMES[key] === code).map(key => key.toUpperCase())
+    ].filter(Boolean))];
 }
