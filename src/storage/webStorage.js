@@ -216,7 +216,7 @@ async function readBackup(file, confirmReplace) {
     const records = [];
     for (const location of backup.locations) {
         records.push(await mapPhotos({ ...location, photos: location.photos || [] }, async photo => {
-            if (/^https?:/.test(photo)) return photo;
+            if (/^https?:|^samples\//.test(photo)) return photo; // samples ship with the app
             if (!photo.startsWith('data:image/')) {
                 missingPhotos++;
                 return null;

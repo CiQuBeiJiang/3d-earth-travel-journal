@@ -15,9 +15,10 @@ import { FontSizeProvider } from './contexts/FontSizeContext';
 import { GlobeSettingsProvider, useGlobeSettings } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
+import { localizeSample } from './data/travelData';
 import { storage } from './storage';
 import { getBackupStatus, needsBackup } from './storage/backupStatus';
-import { parseDate, sortByDate, splitName, withName } from './utils/locations';
+import { dateValue, parseDate, sortByDate, splitName, withName } from './utils/locations';
 import { loadCities, localizeName } from './utils/placeNames';
 import { assignTrip, groupTrips, tripOf } from './utils/trips';
 import './App.css';
@@ -26,6 +27,7 @@ import './App.css';
 const loadLocationForm = () => import('./components/LocationForm');
 const LocationForm = lazy(loadLocationForm);
 
+const HINT_KEY = 'app-hint-seen';
 const PLAY_STEP = 5500; // ms at each stop, including the flight there
 
 /** A place from the wish list as the start of a memory, dated this month until changed. */
@@ -55,6 +57,9 @@ function MainApp() {
   const [openTripName, setOpenTripName] = useState(null);
   const [lastStopId, setLastStopId] = useState(null); // the stop just closed, to return to in the trip
 
+  const [arrival, setArrival] = useState(null); // the latest place, while the globe turns to it on opening
+  const [showHint, setShowHint] = useState(() => !localStorage.getItem(HINT_KEY));
+
   const [cities, setCities] = useState([]); // place names in both languages
 
   const earthRef = useRef(null);
@@ -65,13 +70,31 @@ function MainApp() {
 
   useEffect(() => {
     storage.getLocations()
-      .then(data => setLocations(data.map(withName)))
+      .then(data => {
+        const loaded = data.map(withName);
+        setLocations(loaded);
+        setArrival(sortByDate(loaded.filter(location => !location.wish && dateValue(location) !== null)).at(-1) ?? null);
+      })
       .catch(error => {
         console.error('Failed to load locations:', error);
         setLoadFailed(true);
       })
       .finally(() => setIsLoaded(true));
   }, []);
+
+  // The first touch takes over: no more turning by itself, and the hint has done its job
+  useEffect(() => {
+    if (!arrival && !showHint) return;
+    const events = ['pointerdown', 'wheel', 'keydown'];
+    const takeOver = () => {
+      setArrival(null);
+      setShowHint(false);
+      localStorage.setItem(HINT_KEY, 'true');
+    };
+    events.forEach(name => window.addEventListener(name, takeOver, { capture: true, passive: true }));
+    return () => events.forEach(name => window.removeEventListener(name, takeOver, { capture: true }));
+  }, [arrival, showHint]);
+  const endArrival = useCallback(() => setArrival(null), []);
 
   useEffect(() => {
     // Fetched ahead: once a newer version is online, this page could no longer get it
@@ -89,10 +112,17 @@ function MainApp() {
   );
   const currentTag = usedTags.some(tag => tag.id === activeTag) ? activeTag : null;
   // Places still to visit are stored with the memories but never counted or played as such
-  const memories = useMemo(() => locations.filter(location => !location.wish), [locations]);
+  const memories = useMemo(
+    () => locations.filter(location => !location.wish).map(location => localizeSample(location, language)),
+    [locations, language]
+  );
   // For display only: names follow the interface language, the stored ones stay as typed
   const allLocations = useMemo(
-    () => sortByDate(memories).map(location => ({ ...location, name: localizeName(location, language, cities) })),
+    () => sortByDate(memories).map(location => ({
+      ...location,
+      name: localizeName(location, language, cities),
+      title: location.title === location.name ? '' : location.title // only repeats the name
+    })),
     [memories, language, cities]
   );
   const wishes = useMemo(
@@ -318,7 +348,9 @@ function MainApp() {
         onMarkerClick={(location, anchor) => { if (!isEditing) pick(location, anchor); }}
         onMarkerHover={(location, anchor) => showPreview(isEditing ? null : location, anchor)}
         onCountriesChange={setCountryCount}
-        autoRotate={isRotating && !selected && !openTrip && !openWish && !draftPlace && !preview}
+        autoRotate={isRotating && !selected && !openTrip && !openWish && !draftPlace && !preview && !arrival}
+        arrival={arrival}
+        onArrived={endArrival}
         focusedLocation={draftPlace ?? openWish ?? selected}
         focusedTrip={openTrip?.stops}
         layout={isImmersive ? 'full' : hasPanel ? 'details' : 'home'}
@@ -340,6 +372,8 @@ function MainApp() {
       {!window.electronAPI && !isImmersive && !hasPanel && !journey && needsBackup(backupStatus) && (
         <BackupReminder status={backupStatus} onChange={() => setBackupStatus(getBackupStatus())} />
       )}
+
+      {showHint && count > 0 && !isImmersive && !hasPanel && !preview && <p className="app-hint">{t('app.hint')}</p>}
 
       <div className="app-actions">
         <button
@@ -444,7 +478,7 @@ function MainApp() {
         {openDialog === 'edit' && selected && (
           <LocationForm
             trips={tripNames}
-            location={locations.find(location => location.id === selected.id)}
+            location={memories.find(location => location.id === selected.id)}
             onClose={() => setOpenDialog(null)}
             onSave={handleEditLocation}
             onPlaceChange={setDraftPlace}
