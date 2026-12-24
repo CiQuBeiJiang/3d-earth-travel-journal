@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Maximize, PauseCircle, MonitorX } from 'lucide-react';
+import { Maximize, PauseCircle, MonitorX, Search } from 'lucide-react';
 import SidePanel from './SidePanel';
 
 export default function ShortcutsPanel({ onClose }) {
@@ -38,6 +38,14 @@ export default function ShortcutsPanel({ onClose }) {
                         <span>{t('shortcuts.pauseRotation')}</span>
                     </div>
                     <span style={keyStyle}>{t('shortcuts.spacebar')}</span>
+                </div>
+
+                <div style={shortcutItemStyle}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <Search size={20} color="var(--accent-color)" />
+                        <span>{t('shortcuts.search')}</span>
+                    </div>
+                    <span style={keyStyle}>/</span>
                 </div>
 
                 <div style={shortcutItemStyle}>

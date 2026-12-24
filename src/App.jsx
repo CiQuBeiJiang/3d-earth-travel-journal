@@ -1,9 +1,10 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, EyeOff, Share2, SlidersHorizontal } from 'lucide-react';
+import { Eye, EyeOff, Search, Share2, SlidersHorizontal } from 'lucide-react';
 import BackupReminder from './components/BackupReminder';
 import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
 import PlacePreview from './components/PlacePreview';
+import SearchPanel from './components/SearchPanel';
 import SettingsPanel from './components/SettingsPanel';
 import ShortcutsPanel from './components/ShortcutsPanel';
 import SharePanel from './components/share/SharePanel';
@@ -48,7 +49,7 @@ function MainApp() {
   const [isRotating, setIsRotating] = useState(true);
   const [isImmersive, setIsImmersive] = useState(false);
   const [countryCount, setCountryCount] = useState(0);
-  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'newTrip' | 'editTrip' | 'settings' | 'shortcuts' | 'share' | 'wishes' | 'visited'
+  const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'newTrip' | 'editTrip' | 'settings' | 'shortcuts' | 'share' | 'search' | 'wishes' | 'visited'
   const [preview, setPreview] = useState(null); // { location, anchor, isTouch }
   const [backupStatus, setBackupStatus] = useState(getBackupStatus);
   const [draftPlace, setDraftPlace] = useState(null); // where the memory being written is, for the globe to fly to
@@ -59,6 +60,8 @@ function MainApp() {
 
   const [arrival, setArrival] = useState(null); // the latest place, while the globe turns to it on opening
   const [showHint, setShowHint] = useState(() => !localStorage.getItem(HINT_KEY));
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isFromSearch, setIsFromSearch] = useState(false); // closing what is open leads back to the results
 
   const [cities, setCities] = useState([]); // place names in both languages
 
@@ -166,6 +169,7 @@ function MainApp() {
     setSelectedId(location?.id ?? null);
     setOpenTripName(name => (location && tripOf(location) === name ? name : null)); // stay in the trip among its stops
     setOpenDialog(null); // the details take the place of the settings
+    setIsFromSearch(false);
   }, []);
   const showTrip = useCallback(name => {
     setJourney(null);
@@ -176,11 +180,20 @@ function MainApp() {
     setOpenTripName(name);
     setOpenDialog(null);
   }, [selectedId]);
-  // Closes one level: a stop leads back to its open trip
+  // Closes one level: a stop leads back to its open trip, a search result to the search
   const goBack = useCallback(() => {
-    if (openTripName !== null && selectedId !== null) showTrip(openTripName);
-    else select(null);
-  }, [select, showTrip, openTripName, selectedId]);
+    if (openTripName !== null && selectedId !== null) {
+      showTrip(openTripName);
+    } else {
+      select(null);
+      if (isFromSearch && (openTripName !== null || selectedId !== null)) setOpenDialog('search');
+    }
+  }, [select, showTrip, openTripName, selectedId, isFromSearch]);
+  // Moves on from a search result without losing the way back
+  const selectNext = location => {
+    select(location);
+    setIsFromSearch(isFromSearch);
+  };
 
   const showWish = useCallback(wish => {
     setJourney(null);
@@ -189,7 +202,14 @@ function MainApp() {
     setOpenTripName(null);
     setOpenWishId(wish?.id ?? null);
     setOpenDialog('wishes');
+    setIsFromSearch(false);
   }, []);
+
+  const openSearch = useCallback(() => {
+    select(null);
+    setSearchQuery('');
+    setOpenDialog('search');
+  }, [select]);
 
   const closePreview = useCallback(() => setPreview(null), []);
   const showPreview = useCallback((location, anchor) => {
@@ -216,6 +236,7 @@ function MainApp() {
     }
   }, [select, showWish, selectedId, preview]);
 
+  const canSearch = locations.length > 0;
   useEffect(() => {
     const handleKeyDown = event => {
       if (event.target.closest?.('input, textarea, select')) return;
@@ -229,11 +250,14 @@ function MainApp() {
       } else if (event.code === 'Space' && !event.target.closest?.('button')) {
         event.preventDefault();
         setIsRotating(previous => !previous);
+      } else if (event.key === '/' && canSearch && !isImmersive) {
+        event.preventDefault();
+        openSearch();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openDialog, goBack]);
+  }, [openDialog, goBack, openSearch, canSearch, isImmersive]);
 
   // Show a change only once it is stored, so nothing on screen can vanish on reload
   const updateLocations = async newLocations => {
@@ -377,6 +401,17 @@ function MainApp() {
       {showHint && count > 0 && !isImmersive && !hasPanel && !preview && <p className="app-hint">{t('app.hint')}</p>}
 
       <div className="app-actions">
+        {!isImmersive && canSearch && (
+          <button
+            type="button"
+            className="icon-button"
+            onClick={openSearch}
+            title={t('search.title')}
+            aria-label={t('search.title')}
+          >
+            <Search size={20} />
+          </button>
+        )}
         <button
           type="button"
           className="icon-button"
@@ -421,7 +456,7 @@ function MainApp() {
             onSelect={pick}
             onPreview={showPreview}
             openTrip={openTrip?.name}
-            onOpenTrip={showTrip}
+            onOpenTrip={name => { showTrip(name); setIsFromSearch(false); }}
             onNewTrip={() => { select(null); setOpenDialog('newTrip'); }}
             isPlaying={journey !== null}
             onPlay={playJourney}
@@ -435,7 +470,7 @@ function MainApp() {
         location={showDetails ? selected : null}
         previous={visibleLocations[selectedIndex - 1]}
         next={selected && visibleLocations[selectedIndex + 1]}
-        onSelect={select}
+        onSelect={selectNext}
         onOpenTrip={showTrip}
         onClose={goBack}
         onEdit={() => {
@@ -454,10 +489,10 @@ function MainApp() {
           key={openTrip.name}
           trip={openTrip}
           lastOpenedId={lastStopId}
-          onOpenStop={select}
+          onOpenStop={selectNext}
           onPlay={playJourney}
           onEdit={() => setOpenDialog('editTrip')}
-          onClose={() => select(null)}
+          onClose={goBack}
         />
       )}
 
@@ -516,6 +551,24 @@ function MainApp() {
           onVisited={() => setOpenDialog('visited')}
           onEditNote={handleEditWishNote}
           onDelete={handleDeleteWish}
+          onClose={() => setOpenDialog(isFromSearch ? 'search' : null)}
+        />
+      )}
+      {openDialog === 'search' && (
+        <SearchPanel
+          locations={allLocations}
+          wishes={wishes}
+          trips={trips}
+          cities={cities}
+          query={searchQuery}
+          onQueryChange={setSearchQuery}
+          onOpenMemory={location => {
+            select(location);
+            if (currentTag && !location.tags?.includes(currentTag)) setActiveTag(null); // or it would stay hidden
+            setIsFromSearch(true);
+          }}
+          onOpenTrip={name => { showTrip(name); setIsFromSearch(true); }}
+          onOpenWish={wish => { showWish(wish); setIsFromSearch(true); }}
           onClose={() => setOpenDialog(null)}
         />
       )}
