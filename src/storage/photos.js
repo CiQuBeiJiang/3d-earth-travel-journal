@@ -1,7 +1,11 @@
 // Listing formats, rather than image/*, makes iPhones hand over HEIC photos as JPEG
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const HEIC = /^image\/hei[cf]$|\.hei[cf]$/i;
 const MAX_SIDE = 2048; // px; plenty for the details panel, and keeps backups manageable
 const QUALITY = 0.85;
+
+/** iPhone originals. Only Safari can read them, so they are always turned into JPEG. */
+export const isHeic = file => HEIC.test(file.type) || HEIC.test(file.name ?? '');
 
 /** Opens the file picker. Resolves to an empty list when the user cancels. */
 export function pickFiles({ accept, multiple = false }) {
@@ -30,13 +34,13 @@ export async function withoutMetadata(blob) {
     return redraw(blob, { mustRedraw: true });
 }
 
-/** Shrinks camera-sized photos. Rejects when the browser cannot read the image. */
-export const shrinkPhoto = file => redraw(file);
+/** Shrinks photos larger than `maxSide`. Rejects when the browser cannot read the image. */
+export const shrinkPhoto = (file, maxSide = MAX_SIDE) => redraw(file, { maxSide, mustRedraw: isHeic(file) });
 
-async function redraw(file, { mustRedraw = false } = {}) {
+async function redraw(file, { maxSide = MAX_SIDE, mustRedraw = false } = {}) {
     const image = await createImageBitmap(file);
     try {
-        const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
         if (file.type === 'image/gif' || (scale === 1 && !mustRedraw)) return file; // a canvas would freeze an animation
 
         const type = mustRedraw && file.type === 'image/png' ? 'image/png' : 'image/jpeg';
@@ -51,7 +55,7 @@ async function redraw(file, { mustRedraw = false } = {}) {
         context.imageSmoothingQuality = 'high';
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         const blob = await new Promise(resolve => canvas.toBlob(resolve, type, QUALITY));
-        if (mustRedraw && !blob) throw new Error('The photo could not be redrawn');
+        if (mustRedraw && !blob) throw new Error('Could not convert the photo');
         if (mustRedraw) return blob;
         return blob && blob.size < file.size ? blob : file;
     } finally {
