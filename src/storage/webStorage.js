@@ -1,20 +1,16 @@
 import { travelData } from '../data/travelData';
 import { mapPhotos } from '../utils/story';
+import { getMode, publicJournal } from './account';
 import { noteBackup, noteChange, noteExisting } from './backupStatus';
+import { newPhotoRef, ownPhotos, PHOTO_REF, photoKey, read, stamp, TAGS_ID, write } from './database';
 import { blobToDataUrl, dataUrlToBlob, pickFiles, shrinkPhoto } from './photos';
 
 /*
  * Browser counterpart of the desktop app's electronAPI (see electron/preload.cjs).
  *
- * IndexedDB stores:
- *   locations  one record per memory, or per place still to visit (`wish: true`); its own photos are listed as "photo:<id>"
- *   photos     image blobs by id
- *   meta       "tags", "drafts", and "saved" once the user has changed anything
- *
  * The app itself only sees ordinary image URLs: stored photos become object URLs
  * when loaded and turn back into "photo:<id>" when saved.
  */
-const PHOTO_REF = 'photo:';
 const DEFAULT_TAGS = [
     { id: 'tag-1', label: 'Vacation', icon: '🏖️', color: '#ff9800' },
     { id: 'tag-2', label: 'Business', icon: '💼', color: '#4caf50' },
@@ -25,53 +21,6 @@ const refByUrl = new Map(); // object URL -> "photo:<id>"
 const urlByRef = new Map();
 const unsaved = new Map(); // "photo:<id>" -> blob picked in the form but not stored yet
 let known = new Map(); // location id -> record as this tab last read or wrote it
-
-let database;
-function openDatabase() {
-    database ??= new Promise((resolve, reject) => {
-        const request = indexedDB.open('travel-journal', 1);
-        request.onupgradeneeded = () => {
-            request.result.createObjectStore('locations', { keyPath: 'id' });
-            request.result.createObjectStore('photos');
-            request.result.createObjectStore('meta');
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    }).catch(error => {
-        database = undefined; // let the next call try again
-        throw error;
-    });
-    return database;
-}
-
-const result = request => new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-});
-
-/** Runs `change` in one transaction, so a failed save leaves the old data untouched. */
-async function write(change) {
-    const transaction = (await openDatabase()).transaction(['locations', 'photos', 'meta'], 'readwrite');
-    const done = new Promise((resolve, reject) => {
-        transaction.oncomplete = resolve;
-        transaction.onabort = () => reject(transaction.error);
-    });
-    change({
-        locations: transaction.objectStore('locations'),
-        photos: transaction.objectStore('photos'),
-        meta: transaction.objectStore('meta')
-    });
-    await done;
-}
-
-async function read(storeName, method, ...args) {
-    const transaction = (await openDatabase()).transaction(storeName);
-    return result(transaction.objectStore(storeName)[method](...args));
-}
-
-const newPhotoRef = () => `${PHOTO_REF}${Date.now()}-${Math.random().toString(36).slice(2)}`;
-const photoKey = ref => ref.slice(PHOTO_REF.length);
-const ownPhotos = record => (record.photos || []).filter(photo => photo.startsWith(PHOTO_REF));
 
 function showPhoto(ref, blob) {
     if (!urlByRef.has(ref)) {
@@ -89,16 +38,27 @@ async function readRecords() {
 }
 
 export async function getLocations() {
+    if (await getMode() === 'visitor') {
+        const { locations } = await publicJournal();
+        return locations.length ? locations : travelData;
+    }
+
     const records = await readRecords();
-    known = new Map((records || []).map(record => [record.id, record]));
-    if (!records) return travelData;
+    if (!records) {
+        known = new Map();
+        // The samples would be saved, and put online, along with the owner's first memory
+        return await getMode() === 'owner' ? [] : travelData;
+    }
     if (records.length) noteExisting();
 
-    return Promise.all(records.map(record => mapPhotos(record, async photo => {
+    const shown = await Promise.all(records.map(record => mapPhotos(record, async photo => {
         if (!photo.startsWith(PHOTO_REF)) return photo;
         const blob = await read('photos', 'get', photoKey(photo));
         return blob && showPhoto(photo, blob);
     })));
+    // Only now: a save made meanwhile starts from the old list, and must not count new records as removed
+    known = new Map(records.map(record => [record.id, record]));
+    return shown;
 }
 
 /**
@@ -125,6 +85,7 @@ export async function saveLocations(locations) {
             removed.forEach(record => stores.locations.delete(record.id));
             dropped.forEach(ref => stores.photos.delete(photoKey(ref)));
             stores.meta.put(true, 'saved');
+            stamp(stores, { changed: changed.map(record => record.id), deleted: removed.map(record => record.id) });
         });
 
         known = next;
@@ -140,12 +101,16 @@ export async function saveLocations(locations) {
 }
 
 export async function getTags() {
+    if (await getMode() === 'visitor') return (await publicJournal()).tags ?? DEFAULT_TAGS;
     return (await read('meta', 'get', 'tags')) ?? DEFAULT_TAGS;
 }
 
 export async function saveTags(tags) {
     try {
-        await write(stores => stores.meta.put(tags, 'tags'));
+        await write(stores => {
+            stores.meta.put(tags, 'tags');
+            stamp(stores, { changed: [TAGS_ID] });
+        });
         return { success: true };
     } catch (error) {
         console.error('Failed to save tags:', error);
@@ -278,13 +243,17 @@ export async function importData({ confirmReplace } = {}) {
         const backup = file && await readBackup(file, confirmReplace);
         if (!backup) return { success: false, canceled: true };
 
+        const imported = new Set(backup.records.map(record => record.id));
+        const replaced = (await read('locations', 'getAllKeys')).filter(id => !imported.has(id));
+        const hasTags = Array.isArray(backup.tags);
         await write(stores => {
             stores.locations.clear();
             stores.photos.clear();
             backup.records.forEach(record => stores.locations.put(record));
             backup.photos.forEach((blob, ref) => stores.photos.put(blob, photoKey(ref)));
-            if (Array.isArray(backup.tags)) stores.meta.put(backup.tags, 'tags');
+            if (hasTags) stores.meta.put(backup.tags, 'tags');
             stores.meta.put(true, 'saved');
+            stamp(stores, { changed: [...imported, ...(hasTags ? [TAGS_ID] : [])], deleted: replaced });
         });
         noteBackup(); // what is here now is what is in that file
         return { success: true, missingPhotos: backup.missingPhotos };

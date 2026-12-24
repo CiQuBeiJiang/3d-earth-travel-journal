@@ -23,6 +23,7 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 
 - **Website**: memories and photos are saved in your own browser (IndexedDB). They survive a reload, but other visitors and your other devices do not see them, and clearing the site's data removes them. Large photos are shrunk to 2048 px on the long side.
 - **Desktop app**: memories and photos are saved as files in the app's data folder.
+- **Online copy (optional)**: with a Supabase project in `src/storage/cloudConfig.js`, the owner signs in under Settings and the website keeps the browser and the project in step. Everyone sees the memories, only the owner can change them; drafts and places to visit stay private. Visitors get places rounded to about 1 km, and photos go online without their metadata. `supabase/schema.sql` sets up the project and its access rules, `supabase/backup/` copies it to a private repository and brings it back.
 
 Use **Settings > Export Backup** to keep a copy or move to another browser, and **Import Backup** to restore it. A website backup includes the photos you added. Importing replaces what is there. The website checks each backup by reading it back, and reminds you when changes have gone without one.
 
