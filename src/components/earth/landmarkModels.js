@@ -3,6 +3,20 @@ import { createModel } from './modelKit';
 
 // All models stand on y = 0, face +Z and are about 10 units tall.
 
+// Every model is an ivory miniature with warm gold details, so they read as one set
+// and leave the colour to the globe.
+const IVORY = { color: '#c9b48f', shine: 0.05 };
+const SHADE = { color: '#8f7c60', shine: 0.05 };
+const GOLD = { color: '#b06f22', shine: 0.45 };
+const BRONZE = { color: '#2a2019', shine: 0.2 };
+const LAMP = { color: '#ffd08a', glow: 0.8 };
+
+/** The round base every model stands on: dark bronze with a gold rim. */
+function addBase(model, radius) {
+    model.lathe([[0, -0.6], [radius, -0.6], [radius, 0.06], [0, 0.06]], BRONZE, {}, 72);
+    model.lathe([[radius, -0.1], [radius + 0.12, -0.1], [radius + 0.12, 0.1], [radius - 0.04, 0.1], [radius - 0.04, 0.05]], GOLD, {}, 72);
+}
+
 const lerp = (a, b, k) => a + (b - a) * k;
 
 /** Reads a [height, value] table with straight lines between the entries. */
@@ -61,9 +75,10 @@ const steps = (from, to, count) => Array.from({ length: count + 1 }, (_, i) => l
 
 function eiffelTower() {
     const model = createModel();
-    const iron = { color: '#93694a', shine: 0.25 };
-    const deck = { color: '#7d5a40', shine: 0.2 };
-    const stone = { color: '#b8ab97' };
+    const iron = IVORY;
+    const deck = GOLD;
+    const stone = SHADE;
+    addBase(model, 2.75);
     const half = table([[0, 1.95], [0.9, 1.45], [1.76, 1.12], [2.6, 0.82], [3.55, 0.6], [4.6, 0.44], [6.2, 0.27], [8.5, 0.13]]);
     const leg = table([[0, 0.72], [1.76, 0.5], [3.55, 0.34]]);
 
@@ -77,7 +92,7 @@ function eiffelTower() {
     [[1.76, 2.5, 0.17], [3.55, 1.42, 0.14]].forEach(([y, width, height]) => {
         model.box([width, height, width], deck, { at: [0, y, 0] });
         model.box([width * 1.05, 0.04, width * 1.05], iron, { at: [0, y + height * 0.9, 0] });
-        model.box([width * 1.01, 0.035, width * 1.01], { color: '#ffcf87', glow: 0.7 }, { at: [0, y - height * 0.3, 0] });
+        model.box([width * 1.01, 0.035, width * 1.01], LAMP, { at: [0, y - height * 0.3, 0] });
     });
 
     // The arch under the first deck, on all four sides
@@ -100,14 +115,15 @@ function eiffelTower() {
 
     model.box([0.46, 0.2, 0.46], deck, { at: [0, 8.55, 0] });
     model.lathe([[0.2, 8.65], [0.2, 8.82], [0.08, 9.0], [0.04, 9.1], [0.025, 10], [0, 10]], iron, {}, 12);
-    model.ball(0.07, { color: '#ffe2ae', glow: 2 }, { at: [0, 9.1, 0] }, 10);
+    model.ball(0.07, LAMP, { at: [0, 9.1, 0] }, 10);
     return model.build();
 }
 
 function tokyoTower() {
     const model = createModel();
-    const orange = { color: '#f0441a', shine: 0.15 };
-    const white = { color: '#f2efe9', shine: 0.15 };
+    const orange = GOLD;
+    const white = IVORY;
+    addBase(model, 2.15);
     // Alternating bands, as aviation rules require
     const look = height => (Math.floor(height / 0.95) % 2 ? white : orange);
     const half = table([[0, 1.42], [1.2, 1.0], [2.4, 0.72], [4.3, 0.46], [7.4, 0.2], [8.6, 0.08]]);
@@ -119,25 +135,26 @@ function tokyoTower() {
     addMast(model, { heights: steps(7.8, 8.6, 3), half, thickness: 0.055, look });
 
     // Foot building, main deck and top deck
-    model.box([1.7, 0.5, 1.7], { color: '#cfcac0' }, { at: [0, 0.25, 0] });
-    model.box([1.72, 0.09, 1.72], { color: '#ffd08a', glow: 0.5 }, { at: [0, 0.34, 0] });
+    model.box([1.7, 0.5, 1.7], SHADE, { at: [0, 0.25, 0] });
+    model.box([1.72, 0.09, 1.72], LAMP, { at: [0, 0.34, 0] });
     model.box([1.1, 0.7, 1.1], white, { at: [0, 4.65, 0] });
-    [4.5, 4.82].forEach(y => model.box([1.13, 0.13, 1.13], { color: '#26415c', shine: 0.9 }, { at: [0, y, 0] }));
+    [4.5, 4.82].forEach(y => model.box([1.13, 0.13, 1.13], BRONZE, { at: [0, y, 0] }));
     model.box([1.2, 0.05, 1.2], orange, { at: [0, 5.02, 0] });
     model.lathe([[0.2, 7.3], [0.36, 7.45], [0.36, 7.7], [0.2, 7.85]], white, {}, 20);
-    model.tube(0.37, 0.37, 0.1, { color: '#26415c', shine: 0.9 }, { at: [0, 7.58, 0] });
+    model.tube(0.37, 0.37, 0.1, BRONZE, { at: [0, 7.58, 0] });
     [[8.6, 9.1, orange], [9.1, 9.55, white], [9.55, 10, orange]].forEach(([from, to, paint]) =>
         model.tube(0.045, 0.055, to - from, paint, { at: [0, (from + to) / 2, 0] }, 8));
-    model.ball(0.08, { color: '#ff3b2a', glow: 3, blink: 1 }, { at: [0, 10, 0] }, 10);
+    model.ball(0.08, LAMP, { at: [0, 10, 0] }, 10);
     return model.build();
 }
 
 function empireState() {
     const model = createModel();
-    const stone = { color: '#cbbda6' };
-    const glass = { color: '#3b4654', shine: 0.55 };
-    const steel = { color: '#c9d0d6', shine: 0.7 };
-    const lights = { color: '#ffd9a0', glow: 0.55 };
+    const stone = IVORY;
+    const glass = BRONZE;
+    const steel = GOLD;
+    const lights = LAMP;
+    addBase(model, 2.15);
 
     /** A block with limestone piers in front of dark window strips. */
     const tier = (width, depth, from, to, piers) => {
@@ -176,17 +193,18 @@ function empireState() {
     model.lathe([[0.31, 8.7], [0.31, 8.8], [0.2, 8.95], [0.06, 9.08]], steel, {}, 20);
     model.tube(0.26, 0.26, 0.09, lights, { at: [0, 8.68, 0] }, 20);
     model.tube(0.02, 0.05, 1, steel, { at: [0, 9.5, 0] }, 8);
-    model.ball(0.07, { color: '#ff3b2a', glow: 3, blink: 1 }, { at: [0, 10, 0] }, 10);
+    model.ball(0.07, LAMP, { at: [0, 10, 0] }, 10);
     return model.build();
 }
 
 function giantPanda() {
     const model = createModel();
-    const white = { color: '#d2cabb' };
-    const black = { color: '#1b1b1e', shine: 0.08 };
-    const pad = { color: '#4a4040' };
-    const bamboo = { color: '#7fa544' };
-    const leaf = { color: '#5d8f35' };
+    const white = IVORY;
+    const black = BRONZE;
+    const pad = SHADE;
+    const bamboo = GOLD;
+    const leaf = GOLD;
+    addBase(model, 3.4);
 
     // Sitting body, with the black band over the shoulders
     model.ball(1, white, { at: [0, 2.35, 0], scale: [2.35, 2.5, 2.05] }, 40);
@@ -212,7 +230,7 @@ function giantPanda() {
         model.ball(0.15, { color: '#0a0a0c', shine: 0.9 }, { at: [side * 0.76, 5.98, 1.83] }, 14);
         model.ball(0.045, { color: '#ffffff', glow: 0.8 }, { at: [side * 0.76 - 0.05, 6.05, 1.97] }, 8);
     });
-    model.ball(1, { color: '#141416', shine: 0.35 }, { at: [0, 5.52, 2.2], scale: [0.27, 0.18, 0.15] }, 16);
+    model.ball(1, BRONZE, { at: [0, 5.52, 2.2], scale: [0.27, 0.18, 0.15] }, 16);
 
     // Arms holding a stem of bamboo
     const arm = (side, elbow, hand) => {
@@ -238,18 +256,21 @@ function giantPanda() {
 /** For places without a model of their own: a flag on a small cairn, in the colour of the place. */
 function travelFlag(color) {
     const model = createModel();
-    const metal = { color: '#d9dde2', shine: 0.75 };
+    const metal = GOLD;
+    // The tag colour, softened towards ivory
+    const tint = `#${new THREE.Color(color).lerp(new THREE.Color(IVORY.color), 0.45).getHexString()}`;
+    addBase(model, 1.7);
     [[0, 0.32, 0, 0.95], [0.85, 0.2, 0.35, 0.6], [-0.75, 0.22, 0.45, 0.62], [-0.35, 0.2, -0.75, 0.62],
         [0.55, 0.2, -0.65, 0.55], [0.1, 0.18, 0.95, 0.48], [0.12, 0.72, 0.08, 0.5]].forEach(([x, y, z, size], i) =>
-        model.add(new THREE.IcosahedronGeometry(size, 0), { color: ['#8f8778', '#7b7468', '#a0978a'][i % 3] },
+        model.add(new THREE.IcosahedronGeometry(size, 0), i % 3 ? SHADE : IVORY,
             { at: [x, y, z], turn: [i, i * 2.1, i * 0.7], scale: [1, 0.7, 1] }));
     model.tube(0.075, 0.1, 8.6, metal, { at: [0, 4.3, 0] }, 14);
-    model.ball(0.2, { color: '#ffd9a0', shine: 0.5, glow: 0.8 }, { at: [0, 8.7, 0] }, 16);
+    model.ball(0.2, LAMP, { at: [0, 8.7, 0] }, 16);
 
     const cloth = (width, from, to, look) =>
         model.add(new THREE.PlaneGeometry(width, 2.7, 28, 1), { flutter: 1, ...look }, { at: [(from + to) / 2, 7.05, 0] });
-    cloth(0.45, 0.06, 0.51, { color: '#f6efe2' });
-    cloth(3.75, 0.51, 4.26, { color, glow: 0.12 });
+    cloth(0.45, 0.06, 0.51, IVORY);
+    cloth(3.75, 0.51, 4.26, { color: tint });
     return model.build();
 }
 
