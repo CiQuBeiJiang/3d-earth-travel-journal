@@ -65,7 +65,10 @@ function MainApp() {
 
   useEffect(() => {
     storage.getLocations()
-      .then(data => setLocations(data.map(withName)))
+      .then(data => {
+        setLocations(data.map(withName));
+        setBackupStatus(getBackupStatus());
+      })
       .catch(error => {
         console.error('Failed to load locations:', error);
         setLoadFailed(true);
