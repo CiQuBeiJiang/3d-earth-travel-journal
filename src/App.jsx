@@ -74,6 +74,7 @@ function MainApp() {
         const loaded = data.map(withName);
         setLocations(loaded);
         setArrival(sortByDate(loaded.filter(location => !location.wish && dateValue(location) !== null)).at(-1) ?? null);
+        setBackupStatus(getBackupStatus());
       })
       .catch(error => {
         console.error('Failed to load locations:', error);

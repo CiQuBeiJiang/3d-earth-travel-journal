@@ -157,6 +157,9 @@ export const translations = {
         backup: {
             oneChange: '1 change is not backed up yet. It exists in this browser only.',
             changes: '{count} changes are not backed up yet. They exist in this browser only.',
+            unknown: 'There is no record of a backup of these memories. They exist in this browser only.',
+            clearedWhenIdle: 'This browser deletes them after 7 days without a visit.',
+            restoreHint: 'If your memories are gone, import your latest backup to bring them back.',
             now: 'Back up now',
             later: 'Later',
             last: 'Last backup: {date}',
@@ -384,6 +387,9 @@ export const translations = {
         backup: {
             oneChange: '有 1 处改动还没备份，现在只存在这个浏览器里。',
             changes: '有 {count} 处改动还没备份，现在只存在这个浏览器里。',
+            unknown: '没有找到这些记忆的备份记录，它们现在只存在这个浏览器里。',
+            clearedWhenIdle: '连续 7 天没有打开这个网站，这个浏览器会自动把它们删掉。',
+            restoreHint: '如果记忆不见了，导入最近一次备份就能找回来。',
             now: '现在备份',
             later: '以后再说',
             last: '上次备份：{date}',

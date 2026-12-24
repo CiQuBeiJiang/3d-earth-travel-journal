@@ -1,6 +1,6 @@
 import { travelData } from '../data/travelData';
 import { mapPhotos } from '../utils/story';
-import { noteBackup, noteChange } from './backupStatus';
+import { noteBackup, noteChange, noteExisting } from './backupStatus';
 import { blobToDataUrl, dataUrlToBlob, pickFiles, shrinkPhoto } from './photos';
 
 /*
@@ -92,6 +92,7 @@ export async function getLocations() {
     const records = await readRecords();
     known = new Map((records || []).map(record => [record.id, record]));
     if (!records) return travelData;
+    if (records.length) noteExisting();
 
     return Promise.all(records.map(record => mapPhotos(record, async photo => {
         if (!photo.startsWith(PHOTO_REF)) return photo;
