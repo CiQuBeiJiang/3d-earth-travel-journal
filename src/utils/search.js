@@ -59,7 +59,7 @@ function excerpt(field, terms) {
     let from = start - 16;
     // Do not begin in the middle of a Latin word
     while (from < start && WORD.test(field.text[from - 1]) && WORD.test(field.text[from])) from++;
-    return `…${field.text.slice(from).trimStart()}`;
+    return `…${field.text.slice(from).replace(/^[\s\p{P}]+/u, '')}`;
 }
 
 /** Everything that can be searched, prepared once for many queries. `cities` may still be empty. */

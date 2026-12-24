@@ -1,0 +1,192 @@
+.story-text {
+    min-height: 4em;
+    outline: none;
+    font-size: 1.06em;
+    line-height: 1.9;
+    color: rgba(255, 255, 255, 0.88);
+    overflow-wrap: anywhere;
+}
+
+.story-text > * + * {
+    margin-top: 0.8em;
+}
+
+.story-text p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+}
+
+.story-text strong {
+    color: var(--text-primary);
+}
+
+.story-text h1,
+.story-text h2,
+.story-text h3 {
+    font-family: var(--font-title);
+    font-size: 1.3em;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.story-text blockquote {
+    padding-left: 18px;
+    border-left: 2px solid var(--accent-color);
+    font-family: var(--font-title);
+    font-size: 1.1em;
+    color: var(--text-primary);
+}
+
+.story-text ul,
+.story-text ol {
+    padding-left: 1.4em;
+}
+
+.story-text a {
+    color: var(--accent-color);
+}
+
+.story-photo {
+    position: relative;
+    margin: 1.2em 0;
+}
+
+.story-photo img {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    object-fit: cover;
+    border-radius: 8px;
+    cursor: grab;
+}
+
+.story-photo.is-selected img {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.story-photo > button {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    cursor: pointer;
+}
+
+.story-photo input {
+    width: 100%;
+    margin-top: 6px;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.82em;
+    text-align: center;
+}
+
+.story-photo input::placeholder {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.story-tools {
+    z-index: 5;
+    display: flex;
+    padding: 4px;
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    background: #1b1e2b;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.story-tools button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 11px;
+    border: none;
+    border-radius: 7px;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.story-tools svg {
+    width: 16px;
+    height: 16px;
+}
+
+.story-tools.is-bar svg {
+    width: 21px;
+    height: 21px;
+}
+
+.story-tools button:hover {
+    background: var(--hover-bg);
+}
+
+.story-tools .is-active {
+    background: rgba(255, 194, 122, 0.18);
+    color: var(--accent-color);
+}
+
+/* Phones: a fixed bar right above the keyboard */
+.story-tools.is-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: space-around;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: #12141f;
+    box-shadow: none;
+}
+
+.story-tools.is-bar button {
+    min-width: 56px;
+    min-height: 44px;
+    justify-content: center;
+}
+
+.story-prompts {
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.story-prompts p {
+    width: 100%;
+    font-size: 0.88em;
+    color: var(--text-secondary);
+}
+
+.story-prompts button {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.88);
+    font: inherit;
+    font-size: 0.93em;
+    cursor: pointer;
+}
+
+.story-prompts button:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
