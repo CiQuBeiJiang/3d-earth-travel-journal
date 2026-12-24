@@ -110,7 +110,7 @@ export default function ShortcutModal({ onClose }) {
                 </div>
 
                 <div style={{ marginTop: '24px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                    {t('app.title') === 'My Travel ' ? 'Pro Tip: Exploring the earth is better in full screen!' : '提示：沉浸全屏模式下体验地球更佳！'}
+                    {t('shortcuts.tip')}
                 </div>
             </div>
         </div>
