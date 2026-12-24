@@ -42,7 +42,18 @@ function findCity(name, position, rows) {
     return row && { zh: row[2], en: row[3] };
 }
 
-/** The listed city closest to a position, for when the map service cannot be reached. */
+const namesIn = (row, language) => {
+    const names = { zh: row[2], en: row[3] };
+    return { name: names[language] || names.en, names };
+};
+
+/** A city as it is listed, found by any of its spellings, or null. */
+export function listedCity(name, position, language, rows) {
+    const row = findRow(name, position, rows);
+    return row && namesIn(row, language);
+}
+
+/** The listed city closest to a position, or null. */
 export function nearestCity({ lat, lng }, language, rows) {
     const shrink = Math.cos(lat * Math.PI / 180);
     let best = null;
@@ -54,9 +65,7 @@ export function nearestCity({ lat, lng }, language, rows) {
             bestDistance = distance;
         }
     });
-    if (!best) return null;
-    const names = { zh: best[2], en: best[3] };
-    return { name: names[language] || names.en, names };
+    return best && namesIn(best, language);
 }
 
 const displayNames = {};
