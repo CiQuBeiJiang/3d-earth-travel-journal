@@ -64,7 +64,7 @@ export default function SettingsPanel({ onClose, onShowShortcuts }) {
 
     const handleImport = async () => {
         const { success, canceled, missingPhotos } = await storage.importData({
-            confirmReplace: count => window.confirm(t('settings.importConfirm', { count }))
+            confirmReplace: (count, wishes) => window.confirm(t(wishes ? 'settings.importConfirmWishes' : 'settings.importConfirm', { count, wishes }))
         });
         if (canceled) return;
         if (!success) {

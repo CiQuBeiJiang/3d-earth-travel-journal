@@ -17,11 +17,11 @@ export default function SidePanel({ ref, title, onClose, closeOnEscape = true, s
 
     useEffect(() => {
         const handleKeyDown = event => {
-            if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) onClose();
+            if (closeOnEscape && event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) onClose();
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onClose]);
+    }, [closeOnEscape, onClose]);
 
     return (
         <aside className={`side-panel ${className}`} ref={panelRef} tabIndex={-1} aria-label={title} {...events}>
