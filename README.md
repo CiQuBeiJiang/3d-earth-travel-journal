@@ -6,7 +6,7 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 
 ## ✨ Features
 
-- **Interactive 3D Globe**: Rendered using `react-globe.gl` and `three.js`. Supports 3D terrain displacement (mountains and valleys) and custom high-resolution textures.
+- **Interactive 3D Globe**: Rendered using `react-globe.gl` and `three.js`. Day and night share one planet: 8K satellite surface, relief shading, ocean glint, drifting clouds, city lights past the terminator, and a scattering-style atmosphere (custom shaders in `src/components/earth/`).
 - **Dual Themes**: 
   - ☀️ **Sky Mode**: Daylight earth with scrolling cloud animations and a bright, airy aesthetic.
   - 🌌 **Space Mode**: NASA Black Marble nighttime earth with glowing city lights, dynamic atmosphere, and a star-studded nebula background.
@@ -71,7 +71,7 @@ By default, if you deploy this project to a static host like GitHub Pages, the a
 
 ```text
 ├── public/                 
-│   └── textures/           # Local high-res Earth maps (day, night, topology, clouds)
+│   └── textures/           # Local Earth maps, low-res first then up to 8K (day, relief + water, lights, clouds)
 ├── src/
 │   ├── components/         # React components (Earth, Settings, Forms, Detail Panels)
 │   ├── contexts/           # Global Contexts (ThemeContext, LanguageContext)
@@ -81,6 +81,15 @@ By default, if you deploy this project to a static host like GitHub Pages, the a
 │   └── index.css           # Global theme variables and resets
 └── screenshots/            # Showcase images for the README
 ```
+
+## 🛰️ Imagery Credits
+
+The Earth textures are derived from:
+
+- Land: [Sentinel-2 L2A 120m Mosaic](https://registry.opendata.aws/sentinel-s2-l2a-mosaic-120/) by Sinergise. Contains modified Copernicus Sentinel data (2019).
+- Relief and sea depth: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen and its data sources).
+- Polar regions and city lights: NASA Blue Marble and Black Marble.
+- Clouds: cloud map from the [three-globe](https://github.com/vasturiano/three-globe) examples.
 
 ## 🤝 Contributing
 
