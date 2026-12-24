@@ -86,7 +86,7 @@ function visibleNames(points, width, importantIds) {
 }
 
 export default function Timeline({
-    locations, tags, activeTag, onTagChange, selectedId, onSelect, isPlaying, onPlay, onStop, onAdd
+    locations, tags, activeTag, onTagChange, selectedId, onSelect, onPreview, isPlaying, onPlay, onStop, onAdd
 }) {
     const { t, language } = useLanguage();
     const lineRef = useRef(null);
@@ -156,6 +156,7 @@ export default function Timeline({
         if (!drag.current.moved) {
             if (Math.abs(distance) < DRAG_START) return;
             drag.current.moved = true;
+            onPreview(null);
             lineRef.current.setPointerCapture(event.pointerId);
         }
         lineRef.current.scrollLeft = drag.current.scrollLeft - distance;
@@ -226,9 +227,15 @@ export default function Timeline({
                                 style={{ left: x }}
                                 aria-label={[location.name, formatDate(location.date, language)].filter(Boolean).join(', ')}
                                 aria-current={location.id === selectedId}
-                                onClick={() => onSelect(location)}
-                                onPointerEnter={() => setHoveredId(location.id)}
-                                onPointerLeave={() => setHoveredId(null)}
+                                onClick={event => onSelect(location, event.currentTarget)}
+                                onPointerEnter={event => {
+                                    setHoveredId(location.id);
+                                    if (event.pointerType === 'mouse' && !event.buttons) onPreview(location, event.currentTarget);
+                                }}
+                                onPointerLeave={event => {
+                                    setHoveredId(null);
+                                    if (event.pointerType === 'mouse') onPreview(null);
+                                }}
                             >
                                 <span
                                     className={`timeline-name ${names.has(location.id) ? 'is-shown' : ''}`}
