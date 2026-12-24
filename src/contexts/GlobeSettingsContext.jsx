@@ -7,9 +7,10 @@ export const GLOBE_OPTIONS = {
     direction: ['right', 'left'],
     speed: ['stop', 'slow', 'medium', 'fast'],
     borders: ['off', 'thin', 'thick'],
-    wishes: ['show', 'hide']
+    wishes: ['show', 'hide'],
+    onThisDay: ['show', 'hide']
 };
-const DEFAULTS = { direction: 'right', speed: 'medium', borders: 'thin', wishes: 'show' };
+const DEFAULTS = { direction: 'right', speed: 'medium', borders: 'thin', wishes: 'show', onThisDay: 'show' };
 
 const read = () => {
     let saved = {};

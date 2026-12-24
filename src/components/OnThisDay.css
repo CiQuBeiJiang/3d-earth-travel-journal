@@ -1,0 +1,82 @@
+.on-this-day {
+    position: absolute;
+    bottom: 172px;
+    left: 50%;
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    width: max-content;
+    max-width: calc(100% - 40px);
+    border-radius: 28px;
+    background: var(--glass-bg);
+    box-shadow: 0 0 0 1px var(--glass-border);
+    transform: translateX(-50%);
+    animation: hint-in 1.2s 1.5s ease-out backwards;
+}
+
+.on-this-day button {
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.on-this-day-open {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 6px 4px 6px 6px;
+    border-radius: 28px 0 0 28px;
+    text-align: left;
+}
+
+.on-this-day span {
+    overflow: hidden;
+    font-family: var(--font-title);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    transition: color 0.2s;
+}
+
+.on-this-day-open:hover span {
+    color: var(--accent-color);
+}
+
+.on-this-day img {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* Without a photo, the light of the place */
+.on-this-day i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-left: 14px;
+    border-radius: 50%;
+    background: var(--light);
+    box-shadow: 0 0 10px 2px var(--light);
+}
+
+.on-this-day-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.on-this-day-close:hover {
+    opacity: 1;
+}
