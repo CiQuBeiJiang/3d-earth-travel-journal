@@ -1,21 +1,24 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Route, Share2, Trash2, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Route, Share2, Trash2, X } from 'lucide-react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
+import { photoCredit } from '../data/travelData';
 import { formatDate, splitName, tagLabel } from '../utils/locations';
 import { photoIndex, photosInText } from '../utils/story';
 import { tripOf } from '../utils/trips';
 import './LocationDetails.css';
 
 function Photos({ photos, name }) {
+    const { t } = useLanguage();
     const [current, setCurrent] = useState(0);
     const [failed, setFailed] = useState([]);
     const available = photos.filter(src => !failed.includes(src));
     if (!available.length) return null;
 
     const main = available[Math.min(current, available.length - 1)];
+    const credit = photoCredit(main);
     const onError = src => () => setFailed(previous => [...previous, src]);
     return (
         <div className="details-photos">
@@ -34,6 +37,58 @@ function Photos({ photos, name }) {
                         </button>
                     ))}
                 </div>
+            )}
+            {credit && (
+                <a className="details-credit" href={credit.url} target="_blank" rel="noreferrer">
+                    {t('locationDetails.photoBy', { author: credit.author })}
+                </a>
+            )}
+        </div>
+    );
+}
+
+function MoreMenu({ onDelete }) {
+    const { t } = useLanguage();
+    const [isOpen, setIsOpen] = useState(false);
+    const menuRef = useRef(null);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const handlePointerDown = event => {
+            if (!menuRef.current.contains(event.target)) setIsOpen(false);
+        };
+        // Before the app's own Escape, which closes the whole memory
+        const handleKeyDown = event => {
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            setIsOpen(false);
+            menuRef.current.firstElementChild.focus();
+        };
+        window.addEventListener('pointerdown', handlePointerDown, true);
+        window.addEventListener('keydown', handleKeyDown, true);
+        return () => {
+            window.removeEventListener('pointerdown', handlePointerDown, true);
+            window.removeEventListener('keydown', handleKeyDown, true);
+        };
+    }, [isOpen]);
+
+    return (
+        <div className="details-more" ref={menuRef}>
+            <button
+                type="button"
+                className="icon-button"
+                title={t('locationDetails.more')}
+                aria-label={t('locationDetails.more')}
+                aria-expanded={isOpen}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <MoreHorizontal size={20} />
+            </button>
+            {isOpen && (
+                <button type="button" className="details-delete" onClick={() => { setIsOpen(false); onDelete(); }}>
+                    <Trash2 size={16} />
+                    {t('locationDetails.delete')}
+                </button>
             )}
         </div>
     );
@@ -70,6 +125,8 @@ function Memory({ location, onOpenTrip }) {
     const { t, language } = useLanguage();
     const { tags } = useTags();
     const { city, region } = splitName(location.name);
+    // The title says it best; a memory without one goes by its city
+    const place = [location.title && city, region].filter(Boolean).join(t('locationDetails.placeSeparator'));
     const trip = tripOf(location);
     const ownTags = (location.tags || []).map(id => tags.find(tag => tag.id === id)).filter(Boolean);
 
@@ -80,20 +137,19 @@ function Memory({ location, onOpenTrip }) {
 
     return (
         <div className="details-scroll">
-            {trip && (
-                <button type="button" className="details-trip" onClick={() => onOpenTrip(trip)} title={t('trips.open')}>
-                    <Route size={16} />
-                    <span>{trip}</span>
-                </button>
-            )}
             {onTop.length > 0 && <Photos photos={onTop} name={location.name} />}
-            <p className="details-meta">
+            <div className="details-meta">
                 <span className="details-date">{formatDate(location.date, language)}</span>
-                {region && <span>{region}</span>}
+                {place && <span>{place}</span>}
                 {ownTags.map(tag => <span key={tag.id}>{tag.icon} {tagLabel(tag, t)}</span>)}
-            </p>
-            <h2>{city}</h2>
-            {location.title && location.title !== location.name && <h3>{location.title}</h3>}
+                {trip && (
+                    <button type="button" className="details-trip" onClick={() => onOpenTrip(trip)} title={t('trips.open')}>
+                        <Route size={16} />
+                        <span>{trip}</span>
+                    </button>
+                )}
+            </div>
+            <h2>{location.title || city}</h2>
             <Story text={location.description} photos={location.photos} />
         </div>
     );
@@ -128,19 +184,14 @@ export default function LocationDetails({ location, previous, next, onSelect, on
                         >
                             <Pencil size={18} />
                         </button>
-                        <button
-                            type="button"
-                            className="icon-button"
-                            title={t('locationDetails.delete')}
-                            aria-label={t('locationDetails.delete')}
-                            onClick={() => {
+                        <MoreMenu
+                            key={shown.id}
+                            onDelete={() => {
                                 if (window.confirm(t('locationDetails.deleteConfirm', { city: shown.name }))) {
                                     onDelete(shown.id);
                                 }
                             }}
-                        >
-                            <Trash2 size={18} />
-                        </button>
+                        />
                         <button
                             type="button"
                             className="icon-button"
