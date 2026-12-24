@@ -94,6 +94,26 @@ export const translations = {
             city: 'City',
             food: 'Food'
         },
+        share: {
+            memory: 'Make a picture of this memory',
+            footprints: 'Make a picture of your travels',
+            title: 'Share as a picture',
+            range: 'Travels to show',
+            all: 'All',
+            allTitle: 'Places I have been',
+            yearTitle: 'My {year}',
+            photo: 'Photo',
+            noPhoto: 'No photo',
+            withPhotos: 'Include photos',
+            withText: 'Include the title and story',
+            drawing: 'Drawing the picture...',
+            preview: 'Preview of the picture',
+            save: 'Save picture',
+            send: 'Share',
+            privacy: 'The picture is made on this device and nothing is uploaded. Places are shown by city, and dates by month.',
+            photoFailed: 'Some photos could not be read and were left out.',
+            failed: 'Could not make the picture. Please try again.'
+        },
         shortcuts: {
             title: 'Keyboard Shortcuts',
             tip: 'Tip: the globe looks best in full screen.',
@@ -266,6 +286,26 @@ export const translations = {
             nature: '自然风光',
             city: '城市探索',
             food: '美食打卡'
+        },
+        share: {
+            memory: '把这段记忆做成分享图',
+            footprints: '把足迹做成分享图',
+            title: '生成分享图',
+            range: '选择足迹范围',
+            all: '全部',
+            allTitle: '走过的地方',
+            yearTitle: '我的 {year}',
+            photo: '照片',
+            noPhoto: '不放照片',
+            withPhotos: '带上照片',
+            withText: '带上标题和正文',
+            drawing: '正在绘制图片…',
+            preview: '分享图预览',
+            save: '保存图片',
+            send: '分享',
+            privacy: '图片在这台设备上生成，不会上传照片。地点只写到城市，时间只写到月份。',
+            photoFailed: '有照片无法读取，没有放进图片。',
+            failed: '图片没能生成，请再试一次。'
         },
         shortcuts: {
             title: '快捷键说明',

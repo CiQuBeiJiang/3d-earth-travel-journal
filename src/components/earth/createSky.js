@@ -205,6 +205,21 @@ export function createSky({ sunInView, earthRadius }) {
         opacity.value = THREE.MathUtils.smoothstep(distance - toward, 0.8, 1.2);
     }
 
+    /** For a still picture at `scale` pixels per unit: stars to match, and no moon. `null` goes back. */
+    let shown = null;
+    function setSnapshot(scale) {
+        const { pixelRatio } = stars.material.uniforms;
+        if (scale !== null) {
+            shown = { pixelRatio: pixelRatio.value, moon: moon.visible };
+            pixelRatio.value = scale;
+            moon.visible = false;
+        } else if (shown) {
+            pixelRatio.value = shown.pixelRatio;
+            moon.visible = shown.moon;
+            shown = null;
+        }
+    }
+
     function dispose() {
         disposed = true;
         [milkyWay, stars, moon].forEach(object => {
@@ -215,5 +230,5 @@ export function createSky({ sunInView, earthRadius }) {
         group.removeFromParent();
     }
 
-    return { group, load, update, dispose };
+    return { group, load, update, setSnapshot, dispose };
 }
