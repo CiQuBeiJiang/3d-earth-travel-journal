@@ -83,13 +83,41 @@
 }
 
 .timeline-line {
-    position: relative;
+    --fade-before: 0px;
+    --fade-after: 0px;
     flex: 1;
     min-width: 0;
+    overflow: auto hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+.timeline-line.can-scroll {
+    pointer-events: auto;
+    cursor: grab;
+    user-select: none;
+    /* Fade out where the line goes on */
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-before), #000 calc(100% - var(--fade-after)), transparent);
+}
+
+.timeline-line.can-scroll:active {
+    cursor: grabbing;
+}
+
+.timeline-line.has-before {
+    --fade-before: 56px;
+}
+
+.timeline-line.has-after {
+    --fade-after: 56px;
+}
+
+.timeline-track {
+    position: relative;
     height: 84px;
 }
 
-.timeline-line::before {
+.timeline-track::before {
     content: '';
     position: absolute;
     left: 0;

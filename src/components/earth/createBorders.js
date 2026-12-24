@@ -10,6 +10,11 @@ const PICK_INTERVAL = 0.08; // seconds between checks of what is under the point
 const TAP_DISTANCE = 8; // px a finger may move and still count as a tap
 const MASK_SIZE = [1024, 512]; // one country
 const VISITED_SIZE = [2048, 1024]; // the whole world
+const GLOW_WIDTH = 5; // px on that map the light reaches into a country, less in small ones
+const GLOW_SHARE = 0.09; // of the country's shorter side
+const GLOW_STROKES = 9;
+const GLOW_STEP = 0.11; // opacity of one stroke
+const GLOW_FILL = 0.08;
 const NEAR_COAST = 0.5; // degrees; a coastal city can fall just outside the simplified shoreline
 const PART_OF = { HK: 'CN', MO: 'CN' }; // counted with the country they belong to
 const HIGHLIGHT_COLOR = '#ffc27a';
@@ -131,6 +136,37 @@ function fillCountry(context, { rings }, [west, south, east, north]) {
     context.fill('evenodd');
 }
 
+/** Light that starts at a country's border and fades towards the middle, over a faint fill. */
+function glowCountry(context, country) {
+    const { width, height } = context.canvas;
+    context.save();
+    context.fillStyle = `rgba(255, 255, 255, ${GLOW_FILL})`;
+    fillCountry(context, country, WORLD);
+    context.clip('evenodd'); // still the path of the fill
+
+    context.beginPath();
+    country.rings.forEach(ring => {
+        for (let i = 1; i < ring.length; i++) {
+            if (isMapCut([ring[i - 1], ring[i]])) continue;
+            [ring[i - 1], ring[i]].forEach(([x, y], end) => context[end ? 'lineTo' : 'moveTo'](
+                ((x + 180) / 360) * width,
+                ((90 - y) / 180) * height
+            ));
+        }
+    });
+    context.strokeStyle = `rgba(255, 255, 255, ${GLOW_STEP})`;
+    context.lineCap = 'round';
+    const [west, south, east, north] = country.bounds;
+    const size = Math.min(east - west, north - south) * width / 360;
+    const reach = Math.max(1, Math.min(GLOW_WIDTH, size * GLOW_SHARE));
+    // Stacked strokes instead of a blur filter, which Safari lacks
+    for (let i = 1; i <= GLOW_STROKES; i++) {
+        context.lineWidth = 2 * reach * (i / GLOW_STROKES) ** 1.5;
+        context.stroke();
+    }
+    context.restore();
+}
+
 function createMask([width, height]) {
     const canvas = document.createElement('canvas');
     Object.assign(canvas, { width, height });
@@ -138,11 +174,11 @@ function createMask([width, height]) {
     const texture = new THREE.CanvasTexture(canvas);
     texture.generateMipmaps = false;
     texture.minFilter = THREE.LinearFilter;
-    const paint = (countries, area) => {
+    const paint = draw => {
         context.fillStyle = '#000';
         context.fillRect(0, 0, width, height);
         context.fillStyle = '#fff';
-        countries.forEach(country => fillCountry(context, country, area));
+        draw(context);
         texture.needsUpdate = true;
     };
     return { texture, paint };
@@ -151,7 +187,7 @@ function createMask([width, height]) {
 /**
  * Faint country borders. The country under the pointer lights up and shows its name;
  * on touch screens, tap a country. Disputed borders are dashed. Visited countries
- * keep a light gold tint.
+ * glow along the inside of their borders.
  */
 export function createBorders({ radius, container, highlight, visitedMap }) {
     const group = new THREE.Group();
@@ -175,7 +211,7 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
     const highlightMask = createMask(MASK_SIZE);
     highlight.map.value = highlightMask.texture;
     const visitedMask = createMask(VISITED_SIZE);
-    visitedMask.paint([], WORLD);
+    visitedMask.paint(() => {});
     visitedMap.value.dispose();
     visitedMap.value = visitedMask.texture;
 
@@ -203,7 +239,7 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
 
     const paintHighlight = country => {
         const [west, south, east, north] = country.bounds;
-        highlightMask.paint([country], country.bounds);
+        highlightMask.paint(context => fillCountry(context, country, country.bounds));
         highlight.area.value.set(
             (west + 180) / 360, (south + 90) / 180,
             (east + 180) / 360, (north + 90) / 180
@@ -305,14 +341,14 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
     }
 
     let visited = [];
-    /** Tint the countries of these places. Resolves to how many countries there are. */
+    /** Light up the countries of these places. Resolves to how many countries there are. */
     async function setVisited(locations) {
         visited = locations;
         await loading;
         if (disposed || visited !== locations) return 0;
 
         const found = new Set(locations.map(({ lng, lat }) => countryNear(countries, [lng, lat])).filter(Boolean));
-        visitedMask.paint([...found], WORLD);
+        visitedMask.paint(context => found.forEach(country => glowCountry(context, country)));
 
         visitedLines?.geometry.dispose();
         visitedLines?.removeFromParent();
