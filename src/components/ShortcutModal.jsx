@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { useTheme } from '../contexts/ThemeContext';
 import { X, Keyboard, Maximize, PauseCircle, MonitorX } from 'lucide-react';
 
 export default function ShortcutModal({ onClose }) {
@@ -27,7 +26,7 @@ export default function ShortcutModal({ onClose }) {
 
     const keyStyle = {
         background: 'var(--accent-color)',
-        color: 'white',
+        color: 'var(--on-accent)',
         padding: '6px 12px',
         borderRadius: '6px',
         fontSize: '0.9rem',

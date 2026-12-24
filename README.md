@@ -6,17 +6,17 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 
 ## ✨ Features
 
-- **Interactive 3D Globe**: Rendered using `react-globe.gl` and `three.js`. Supports 3D terrain displacement (mountains and valleys) and custom high-resolution textures.
-- **Dual Themes**: 
-  - ☀️ **Sky Mode**: Daylight earth with scrolling cloud animations and a bright, airy aesthetic.
-  - 🌌 **Space Mode**: NASA Black Marble nighttime earth with glowing city lights, dynamic atmosphere, and a star-studded nebula background.
+- **Interactive 3D Globe**: Rendered using `react-globe.gl` and `three.js`. Day and night share one planet: 8K satellite surface, relief shading, ocean glint, drifting clouds, city lights past the terminator, and a scattering-style atmosphere (custom shaders in `src/components/earth/`).
+- **Space Backdrop**: The Milky Way, 5,000 catalogued stars and the Moon.
+- **Country Borders**: Faint border lines; point at a country (or tap it) to light it up and see its name. Disputed borders are dashed.
 - **Memory Management (CMS)**: 
   - Add new travel logs dynamically.
   - Automatically fetches coordinates via the Nominatim OpenStreetMap API.
   - Markdown support for rich-text travelogues.
 - **Time-Lapse Journey Playback**: Hit "Play Journey" to watch the camera automatically fly through your chronological travel history, drawing animated flight arcs between destinations.
 - **Bilingual Support (i18n)**: Instantly switch between English and 中文 (Chinese) via the Settings panel.
-- **Immersive Mode**: Hide the UI at the press of a button (`H` or `ESC`) to focus entirely on the globe. Designed with elegant frosted-glass (glassmorphism) components.
+- **Timeline**: Every place sits on a line along the bottom, ordered by date. Click one to fly there, or step to the previous and next stop from the details panel.
+- **Immersive Mode**: Press `H` (or the eye button) to hide the interface and focus entirely on the globe.
 
 ## 🔒 Admin Mode (Public Read-Only)
 
@@ -71,16 +71,31 @@ By default, if you deploy this project to a static host like GitHub Pages, the a
 
 ```text
 ├── public/                 
-│   └── textures/           # Local high-res Earth maps (day, night, topology, clouds)
+│   └── textures/           # Local Earth maps, low-res first then up to 8K (day, relief + water, lights, clouds)
 ├── src/
 │   ├── components/         # React components (Earth, Settings, Forms, Detail Panels)
-│   ├── contexts/           # Global Contexts (ThemeContext, LanguageContext)
+│   ├── contexts/           # Global Contexts (Language, Tags, Font size)
 │   ├── data/               # Local mock database for initial load
 │   ├── locales/            # i18n translation dictionaries
 │   ├── App.jsx             # Main application orchestrator
-│   └── index.css           # Global theme variables and resets
+│   └── index.css           # Global style variables and resets
 └── screenshots/            # Showcase images for the README
 ```
+
+## 🛰️ Imagery Credits
+
+The Earth textures are derived from:
+
+- Land: [Sentinel-2 L2A 120m Mosaic](https://registry.opendata.aws/sentinel-s2-l2a-mosaic-120/) by Sinergise. Contains modified Copernicus Sentinel data (2019).
+- Relief and sea depth: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen and its data sources).
+- Polar regions and city lights: NASA Blue Marble and Black Marble.
+- Milky Way: [render by Kevinmloch](https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png) from Gaia EDR3 (ESA/Gaia/DPAC), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized and re-encoded as JPEG.
+- Country borders: [Natural Earth](https://www.naturalearthdata.com/) 5.1.1, 1:50m, public domain. Shows de facto control by default. Country names come from the browser's own CLDR data.
+- Moon: NASA Scientific Visualization Studio, CGI Moon Kit (LROC).
+- Stars: Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren).
+- Clouds: cloud map from the [three-globe](https://github.com/vasturiano/three-globe) examples.
+
+Fonts: [Inter](https://github.com/rsms/inter) and [Noto Serif SC](https://github.com/notofonts/noto-cjk), both under the SIL Open Font License 1.1, bundled through Fontsource.
 
 ## 🤝 Contributing
 

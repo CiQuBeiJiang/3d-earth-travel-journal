@@ -3,21 +3,25 @@ export const translations = {
         app: {
             title: 'My Travel ',
             titleHighlight: 'Log',
-            subtitle: 'Explore the globe to see my memories.',
-            shortcutHint: '(Press H to hide UI)',
+            onePlace: '{count} place',
+            places: '{count} places',
+            yearRange: ', {from} to {to}',
+            inYear: ', {from}',
             addMemory: 'Add Memory',
             playJourney: 'Play Journey',
             stop: 'Stop',
             settings: 'Settings',
-            exitImmersive: 'Exit Immersive'
+            hideInterface: 'Hide interface (H)',
+            showInterface: 'Show interface (H)'
+        },
+        timeline: {
+            all: 'All',
+            undated: 'No date',
+            empty: 'No memories yet. Start with your first place.'
         },
         settings: {
             title: 'Settings',
             language: 'Language',
-            theme: 'Theme',
-            themeSky: 'Sky',
-            themeSpace: 'Space',
-            immersive: 'Immersive Mode', // Renamed from immersiveMode
             fontSize: {
                 title: 'Font Size',
                 small: 'Small',
@@ -47,8 +51,8 @@ export const translations = {
             spacebar: 'Space',
             closePanel: 'Close Details Panel',
             escape: 'ESC',
-            toggleImmersive: 'Toggle Immersive Mode',
-            ctrlH: '⌘H / Ctrl+H'
+            toggleImmersive: 'Hide / Show Interface',
+            ctrlH: 'H'
         },
         locationForm: {
             title: 'Add New Memory',
@@ -56,8 +60,9 @@ export const translations = {
             cityName: 'City Name',
             cityNamePlaceholder: 'e.g., Kyoto, Japan',
             date: 'Date',
-            datePlaceholder: 'e.g., Spring 2024',
-            travelogue: 'Travelogue',
+            year: 'Year',
+            month: 'Month',
+            travelogue: 'Title',
             traveloguePlaceholder: 'Title of your journey...',
             description: 'Experience Description (Markdown Supported)',
             descriptionPlaceholder: 'What did you see? Who did you meet? How was the food?',
@@ -71,6 +76,10 @@ export const translations = {
             save: 'Save Memory'
         },
         locationDetails: {
+            close: 'Close',
+            delete: 'Delete this memory',
+            previous: 'Previous stop',
+            next: 'Next stop',
             deleteConfirm: 'Are you sure you want to delete the travel log for {city}?'
         }
     },
@@ -78,21 +87,25 @@ export const translations = {
         app: {
             title: '我的旅行',
             titleHighlight: '日志',
-            subtitle: '转动地球，探索我的记忆坐标。',
-            shortcutHint: '（按 H 键隐藏界面）',
+            onePlace: '{count} 个地方',
+            places: '{count} 个地方',
+            yearRange: '，{from} 至 {to}',
+            inYear: '，{from} 年',
             addMemory: '添加记忆',
             playJourney: '播放旅程',
             stop: '停止播放',
             settings: '设置',
-            exitImmersive: '退出沉浸模式'
+            hideInterface: '隐藏界面（H）',
+            showInterface: '显示界面（H）'
+        },
+        timeline: {
+            all: '全部',
+            undated: '未注明时间',
+            empty: '还没有记忆，从第一个地方开始吧。'
         },
         settings: {
             title: '系统设置',
             language: '界面语言',
-            theme: '主题模式',
-            themeSky: '白昼天空',
-            themeSpace: '深空宇宙',
-            immersive: '沉浸全屏模式', // Renamed from immersiveMode
             fontSize: {
                 title: '字体大小',
                 small: '小',
@@ -122,8 +135,8 @@ export const translations = {
             spacebar: '空格 (Space)',
             closePanel: '关闭详情面板',
             escape: 'ESC',
-            toggleImmersive: '沉浸全屏模式',
-            ctrlH: '⌘H / Ctrl+H'
+            toggleImmersive: '隐藏 / 显示界面',
+            ctrlH: 'H'
         },
         locationForm: {
             title: '新增旅行记忆',
@@ -131,8 +144,9 @@ export const translations = {
             cityName: '城市名称',
             cityNamePlaceholder: '例如：中国 成都',
             date: '时间',
-            datePlaceholder: '例如：2024年春',
-            travelogue: '游记',
+            year: '年',
+            month: '月',
+            travelogue: '标题',
             traveloguePlaceholder: '这段旅程的主标题...',
             description: '经历描述（支持 Markdown 语法）',
             descriptionPlaceholder: '你看到了什么？遇见了谁？食物味道如何？',
@@ -146,6 +160,10 @@ export const translations = {
             save: '保存记忆'
         },
         locationDetails: {
+            close: '关闭',
+            delete: '删除这段记忆',
+            previous: '上一站',
+            next: '下一站',
             deleteConfirm: '确定要删除 {city} 的旅行记录吗？'
         }
     }

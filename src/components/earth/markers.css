@@ -1,0 +1,149 @@
+.marker {
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+
+.marker.is-behind {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.4s ease, visibility 0s 0.4s;
+}
+
+.marker-button {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.marker.is-behind .marker-button {
+    pointer-events: none;
+}
+
+.marker-light,
+.marker-light::before,
+.marker-light::after {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-radius: 50%;
+}
+
+/* White-hot core. The dark edge keeps it readable over snow, cloud and desert */
+.marker-light {
+    width: 8px;
+    height: 8px;
+    margin: -4px;
+    background: #fff;
+    box-shadow:
+        0 0 0 1.5px var(--marker-color),
+        0 0 0 2.5px rgba(0, 0, 0, 0.35),
+        0 0 10px 3px var(--marker-color);
+    transition: transform 0.25s ease;
+}
+
+.marker-light::before {
+    content: '';
+    width: 36px;
+    height: 36px;
+    margin: -18px;
+    background: radial-gradient(circle, transparent 4px, var(--marker-color) 5px, transparent 65%);
+    opacity: 0.45;
+    transition: opacity 0.25s ease;
+}
+
+.marker-label {
+    position: absolute;
+    left: 28px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 6px rgba(0, 0, 0, 0.8);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.marker.label-left .marker-label {
+    left: auto;
+    right: 28px;
+}
+
+.marker.has-label .marker-label {
+    opacity: 1;
+}
+
+.marker-button:hover .marker-light,
+.marker.is-focused .marker-light {
+    transform: scale(1.35);
+}
+
+.marker-button:hover .marker-light::before,
+.marker.is-focused .marker-light::before {
+    opacity: 0.8;
+}
+
+.marker-button:focus-visible {
+    outline: 2px solid #fff;
+}
+
+/* Only the opened place sends out a ripple */
+.marker.is-focused .marker-light::after {
+    content: '';
+    width: 40px;
+    height: 40px;
+    margin: -20px;
+    border: 1.5px solid var(--marker-color);
+    animation: marker-ripple 2.4s ease-out infinite;
+}
+
+@keyframes marker-ripple {
+    from {
+        transform: scale(0.2);
+        opacity: 0.9;
+    }
+
+    to {
+        transform: scale(1.2);
+        opacity: 0;
+    }
+}
+
+/* Larger touch target without moving the light or the name */
+@media (pointer: coarse) {
+    .marker-button {
+        left: -20px;
+        top: -20px;
+        width: 40px;
+        height: 40px;
+    }
+
+    .marker-label {
+        left: 34px;
+    }
+
+    .marker.label-left .marker-label {
+        right: 34px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marker.is-focused .marker-light::after {
+        animation: none;
+    }
+}
