@@ -39,7 +39,9 @@ export function createEarth({ radius = 100 } = {}) {
         area: { value: new THREE.Vector4(0, 0, 1, 1) }, // west, south, east, north in texture units
         strength: { value: 0 }
     };
+    const visitedMap = { value: pixel(0, 0, 0) };
     const highlightUniforms = {
+        visitedMap,
         highlightMap: highlight.map,
         highlightArea: highlight.area,
         highlightStrength: highlight.strength
@@ -138,8 +140,9 @@ export function createEarth({ radius = 100 } = {}) {
             mesh.material.dispose();
         });
         textureKeys.forEach(key => uniforms[key].value.dispose());
+        visitedMap.value.dispose();
         group.removeFromParent();
     }
 
-    return { surface, highlight, group, load, update, dispose };
+    return { surface, highlight, visitedMap, group, load, update, dispose };
 }

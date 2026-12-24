@@ -66,22 +66,20 @@ void main() {
 `;
 
 export const moonVertex = /* glsl */`
-uniform vec2 center;
+uniform vec3 center;
 uniform float radius;
-uniform float sway;
 varying vec2 vDisc;
 void main() {
   vDisc = position.xy * 1.05;
-  // center 是屏幕坐标，radius 相对屏幕高度，窗口怎么拉伸月球都是圆的
-  float aspect = projectionMatrix[1][1] / projectionMatrix[0][0];
-  vec2 offset = vDisc * radius * vec2(1.0 / aspect, 1.0);
-  gl_Position = vec4(center + vec2(sway, 0.0) + offset, 0.99998, 1.0);
+  // center 在相机坐标系里，圆片始终正对镜头
+  gl_Position = projectionMatrix * vec4(center + vec3(vDisc * radius, 0.0), 1.0);
 }
 `;
 
 export const moonFragment = /* glsl */`
 uniform sampler2D map;
 uniform vec3 sunInView;
+uniform float opacity;
 varying vec2 vDisc;
 const float PI = 3.141592653589793;
 void main() {
@@ -93,7 +91,7 @@ void main() {
   vec3 albedo = textureLod(map, uv, 0.0).rgb;
   float light = smoothstep(-0.02, 0.55, dot(N, sunInView));
   vec3 color = albedo * vec3(1.0, 0.97, 0.92) * (light * 1.25 + 0.012);
-  gl_FragColor = vec4(color, alpha);
+  gl_FragColor = vec4(color, alpha * opacity);
   #include <colorspace_fragment>
 }
 `;

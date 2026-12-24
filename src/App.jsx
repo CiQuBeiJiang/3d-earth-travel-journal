@@ -7,10 +7,11 @@ import SettingsPanel from './components/SettingsPanel';
 import ShortcutModal from './components/ShortcutModal';
 import Timeline from './components/Timeline';
 import { FontSizeProvider } from './contexts/FontSizeContext';
+import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { TagProvider, useTags } from './contexts/TagContext';
 import { storage } from './storage';
-import { parseDate, sortByDate, withName } from './utils/locations';
+import { parseDate, sortByDate, splitName, withName } from './utils/locations';
 import './App.css';
 
 const PLAY_STEP = 5500; // ms at each stop, including the flight there
@@ -23,6 +24,7 @@ function MainApp() {
   const [activeTag, setActiveTag] = useState(null);
   const [isRotating, setIsRotating] = useState(true);
   const [isImmersive, setIsImmersive] = useState(false);
+  const [countryCount, setCountryCount] = useState(0);
   const [openDialog, setOpenDialog] = useState(null); // 'form' | 'edit' | 'settings' | 'shortcuts'
   const [journey, setJourney] = useState(null); // { stops, index } while playing
 
@@ -135,7 +137,12 @@ function MainApp() {
   const from = years[0];
   const to = years[years.length - 1];
   const count = visibleLocations.length;
-  const places = t(count === 1 ? 'app.onePlace' : 'app.places', { count });
+  const cityCount = new Set(visibleLocations.map(location => splitName(location.name).city.toLowerCase())).size;
+  // Countries are only known once the border data has loaded
+  const places = countryCount
+    ? t(countryCount === 1 ? 'app.oneCountry' : 'app.countries', { count: countryCount })
+      + t(cityCount === 1 ? 'app.oneCity' : 'app.cities', { count: cityCount })
+    : t(count === 1 ? 'app.onePlace' : 'app.places', { count });
   const summary = !from ? places : `${places}${t(from === to ? 'app.inYear' : 'app.yearRange', { from, to })}`;
 
   const showDetails = selected !== null && !isImmersive;
@@ -147,6 +154,7 @@ function MainApp() {
         markers={markers}
         arcs={routeArcs}
         onMarkerClick={select}
+        onCountriesChange={setCountryCount}
         autoRotate={isRotating && !selected}
         focusedLocation={selected}
         layout={isImmersive ? 'full' : showDetails ? 'details' : 'home'}
@@ -154,7 +162,7 @@ function MainApp() {
 
       {!isImmersive && (
         <header className="app-header">
-          <h1>{t('app.title')}{t('app.titleHighlight')}</h1>
+          <h1>{t('app.title')}</h1>
           {count > 0 && <p>{summary}</p>}
           {loadFailed && <p role="alert">{t('app.loadFailed')}</p>}
         </header>
@@ -229,9 +237,11 @@ function App() {
   return (
     <LanguageProvider>
       <FontSizeProvider>
-        <TagProvider>
-          <MainApp />
-        </TagProvider>
+        <GlobeSettingsProvider>
+          <TagProvider>
+            <MainApp />
+          </TagProvider>
+        </GlobeSettingsProvider>
       </FontSizeProvider>
     </LanguageProvider>
   );

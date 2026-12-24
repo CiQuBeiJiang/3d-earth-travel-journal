@@ -8,9 +8,13 @@ const ALTITUDE = 0.002;
 const MAX_STEP = 1; // degrees; longer segments are split so they follow the curve of the globe
 const PICK_INTERVAL = 0.08; // seconds between checks of what is under the pointer
 const TAP_DISTANCE = 8; // px a finger may move and still count as a tap
-const MASK_SIZE = [1024, 512];
+const MASK_SIZE = [1024, 512]; // one country
+const VISITED_SIZE = [2048, 1024]; // the whole world
+const NEAR_COAST = 0.5; // degrees; a coastal city can fall just outside the simplified shoreline
+const PART_OF = { HK: 'CN', MO: 'CN' }; // counted with the country they belong to
 const HIGHLIGHT_COLOR = '#ffc27a';
 const RADIANS = Math.PI / 180;
+const WORLD = [-180, -90, 180, 90];
 
 const toVector = (lng, lat, radius) => new THREE.Vector3(
     Math.cos(lat * RADIANS) * Math.sin(lng * RADIANS),
@@ -91,30 +95,89 @@ function contains({ rings, bounds }, [x, y]) {
     return inside;
 }
 
+/** The country at a point, or the closest one within reach of the coast. */
+function countryNear(countries, [x, y]) {
+    const exact = countries.find(country => contains(country, [x, y]));
+    if (exact) return exact;
+    const scale = Math.cos(y * RADIANS);
+    let best = null;
+    let bestDistance = NEAR_COAST;
+    countries.forEach(country => {
+        const [west, south, east, north] = country.bounds;
+        const reach = NEAR_COAST / Math.max(scale, 0.1);
+        if (x < west - reach || x > east + reach || y < south - NEAR_COAST || y > north + NEAR_COAST) return;
+        country.rings.forEach(ring => ring.forEach(([px, py]) => {
+            const distance = Math.hypot((px - x) * scale, py - y);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = country;
+            }
+        }));
+    });
+    return best;
+}
+
+/** Fill a country on a canvas that shows the area [west, south, east, north]. */
+function fillCountry(context, { rings }, [west, south, east, north]) {
+    const { width, height } = context.canvas;
+    context.beginPath();
+    rings.forEach(ring => {
+        ring.forEach(([x, y], i) => context[i ? 'lineTo' : 'moveTo'](
+            ((x - west) / (east - west)) * width,
+            ((north - y) / (north - south)) * height
+        ));
+        context.closePath();
+    });
+    context.fill('evenodd');
+}
+
+function createMask([width, height]) {
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, { width, height });
+    const context = canvas.getContext('2d');
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    const paint = (countries, area) => {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, width, height);
+        context.fillStyle = '#fff';
+        countries.forEach(country => fillCountry(context, country, area));
+        texture.needsUpdate = true;
+    };
+    return { texture, paint };
+}
+
 /**
  * Faint country borders. The country under the pointer lights up and shows its name;
- * on touch screens, tap a country. Disputed borders are dashed.
+ * on touch screens, tap a country. Disputed borders are dashed. Visited countries
+ * keep a light gold tint.
  */
-export function createBorders({ radius, container, highlight }) {
+export function createBorders({ radius, container, highlight, visitedMap }) {
     const group = new THREE.Group();
     const lineRadius = radius * (1 + ALTITUDE);
 
+    const styles = {
+        thin: { casing: { linewidth: 1.2, opacity: 0.16 }, core: { linewidth: 0.6, opacity: 0.4 } },
+        thick: { casing: { linewidth: 2.4, opacity: 0.26 }, core: { linewidth: 1.1, opacity: 0.5 } }
+    };
     // Lines are light with a soft dark edge, to stay readable over desert, snow and the night side
     const lineMaterial = options => new LineMaterial({ transparent: true, depthWrite: false, ...options });
-    const casing = { color: '#1a1206', linewidth: 2, opacity: 0.24 };
-    const core = { color: '#fff6e6', linewidth: 0.9, opacity: 0.42 };
+    const casing = { color: '#1a1206' };
+    const core = { color: '#fff6e6' };
     const dashes = { dashed: true, dashSize: 0.9, gapSize: 0.8 };
     const solidMaterials = [lineMaterial(casing), lineMaterial(core)];
     const disputedMaterials = [lineMaterial({ ...casing, ...dashes }), lineMaterial({ ...core, ...dashes })];
-    const outlineMaterial = lineMaterial({ color: HIGHLIGHT_COLOR, linewidth: 1.8 });
+    const outlineMaterial = lineMaterial({ color: HIGHLIGHT_COLOR, linewidth: 1.4 });
+    const visitedMaterial = lineMaterial({ color: HIGHLIGHT_COLOR, linewidth: 1, opacity: 0.55 });
 
-    // The fill is painted flat for one country at a time and shaded with the ground
-    const canvas = document.createElement('canvas');
-    [canvas.width, canvas.height] = MASK_SIZE;
-    const mask = new THREE.CanvasTexture(canvas);
-    mask.generateMipmaps = false;
-    mask.minFilter = THREE.LinearFilter;
-    highlight.map.value = mask;
+    // Fills are painted flat and shaded with the ground: one country at full detail, and all visited ones
+    const highlightMask = createMask(MASK_SIZE);
+    highlight.map.value = highlightMask.texture;
+    const visitedMask = createMask(VISITED_SIZE);
+    visitedMask.paint([], WORLD);
+    visitedMap.value.dispose();
+    visitedMap.value = visitedMask.texture;
 
     const label = document.createElement('div');
     label.className = 'country-label';
@@ -138,22 +201,9 @@ export function createBorders({ radius, container, highlight }) {
 
     const nameOf = country => (country.code ? names.of(country.code) : country[language] || country.en);
 
-    const paintMask = ({ rings, bounds }) => {
-        const [west, south, east, north] = bounds;
-        const context = canvas.getContext('2d');
-        context.fillStyle = '#000';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.fillStyle = '#fff';
-        context.beginPath();
-        rings.forEach(ring => {
-            ring.forEach(([x, y], i) => context[i ? 'lineTo' : 'moveTo'](
-                ((x - west) / (east - west)) * canvas.width,
-                ((north - y) / (north - south)) * canvas.height
-            ));
-            context.closePath();
-        });
-        context.fill('evenodd');
-        mask.needsUpdate = true;
+    const paintHighlight = country => {
+        const [west, south, east, north] = country.bounds;
+        highlightMask.paint([country], country.bounds);
         highlight.area.value.set(
             (west + 180) / 360, (south + 90) / 180,
             (east + 180) / 360, (north + 90) / 180
@@ -173,7 +223,7 @@ export function createBorders({ radius, container, highlight }) {
         if (!country) return; // the last country fades out
 
         label.textContent = nameOf(country);
-        paintMask(country);
+        paintHighlight(country);
         strength = Math.min(strength, 0.3);
 
         clearOutline();
@@ -211,7 +261,7 @@ export function createBorders({ radius, container, highlight }) {
     };
     Object.entries(listeners).forEach(([type, listener]) => container.addEventListener(type, listener, true));
 
-    async function load() {
+    async function fetchBorders() {
         const response = await fetch(`${import.meta.env.BASE_URL}data/borders.json`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
@@ -226,6 +276,55 @@ export function createBorders({ radius, container, highlight }) {
             ...createLines(data.disputed.map(decode), lineRadius, disputedMaterials)
         ];
         group.add(...borderLines);
+        applyStyle();
+    }
+
+    let loading = null;
+    /** Without the data the globe still works, just without borders. */
+    function load() {
+        loading = fetchBorders().catch(error => console.error('Failed to load borders:', error));
+        return loading;
+    }
+
+    let style = 'thin';
+    let visitedLines = null;
+    function applyStyle() {
+        const isShown = style !== 'off';
+        borderLines.forEach(object => { object.visible = isShown; });
+        if (visitedLines) visitedLines.visible = isShown;
+        if (!isShown) return;
+        [solidMaterials, disputedMaterials].forEach(([casingMaterial, coreMaterial]) => {
+            Object.assign(casingMaterial, styles[style].casing);
+            Object.assign(coreMaterial, styles[style].core);
+        });
+        visitedMaterial.linewidth = styles[style].core.linewidth * 1.6;
+    }
+    function setStyle(next) {
+        style = next;
+        applyStyle();
+    }
+
+    let visited = [];
+    /** Tint the countries of these places. Resolves to how many countries there are. */
+    async function setVisited(locations) {
+        visited = locations;
+        await loading;
+        if (disposed || visited !== locations) return 0;
+
+        const found = new Set(locations.map(({ lng, lat }) => countryNear(countries, [lng, lat])).filter(Boolean));
+        visitedMask.paint([...found], WORLD);
+
+        visitedLines?.geometry.dispose();
+        visitedLines?.removeFromParent();
+        visitedLines = null;
+        if (found.size) {
+            const rings = [...found].flatMap(country => country.rings);
+            [visitedLines] = createLines(rings, lineRadius, [visitedMaterial], ends => !isMapCut(ends));
+            visitedLines.renderOrder = 2.5;
+            group.add(visitedLines);
+            applyStyle();
+        }
+        return new Set([...found].map(({ code, en }) => PART_OF[code] || code || en)).size;
     }
 
     const raycaster = new THREE.Raycaster();
@@ -290,11 +389,13 @@ export function createBorders({ radius, container, highlight }) {
         Object.entries(listeners).forEach(([type, listener]) => container.removeEventListener(type, listener, true));
         clearOutline();
         borderLines.forEach(object => object.geometry.dispose());
-        [...solidMaterials, ...disputedMaterials, outlineMaterial].forEach(material => material.dispose());
-        mask.dispose();
+        [...solidMaterials, ...disputedMaterials, outlineMaterial, visitedMaterial].forEach(material => material.dispose());
+        visitedLines?.geometry.dispose();
+        highlightMask.texture.dispose();
+        visitedMask.texture.dispose();
         label.remove();
         group.removeFromParent();
     }
 
-    return { group, load, update, setLanguage, dispose };
+    return { group, load, update, setLanguage, setStyle, setVisited, dispose };
 }
