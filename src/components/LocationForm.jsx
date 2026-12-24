@@ -2,23 +2,44 @@ import React, { useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
+import { parseDate } from '../utils/locations';
 import { storage } from '../storage';
 import './LocationForm.css';
 
 const THIS_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: THIS_YEAR - 1949 }, (_, i) => THIS_YEAR - i);
 
-export default function LocationForm({ onClose, onAddLocation }) {
+function initialData(location) {
+    if (!location) {
+        return {
+            city: '',
+            year: String(THIS_YEAR),
+            month: String(new Date().getMonth() + 1),
+            title: '',
+            description: '', // This will be markdown
+            tag: '', // Store selected tag ID
+            photos: [] // Array of image URLs
+        };
+    }
+    const date = parseDate(location.date);
+    return {
+        city: location.name,
+        year: date ? String(date.year) : '',
+        month: date?.exact ? String(date.month) : '',
+        title: location.title || '',
+        description: location.description || '',
+        tag: location.tags?.[0] || '',
+        photos: location.photos || []
+    };
+}
+
+/** Adds a memory, or edits `location` when given one. */
+export default function LocationForm({ location, onClose, onSave }) {
     const { t, language } = useLanguage();
-    const [formData, setFormData] = useState({
-        city: '',
-        year: String(THIS_YEAR),
-        month: String(new Date().getMonth() + 1),
-        title: '',
-        description: '', // This will be markdown
-        tag: '', // Store selected tag ID
-        photos: [] // Array of image URLs
-    });
+    const [formData, setFormData] = useState(() => initialData(location));
+    const [original] = useState(formData);
+    const isSame = field => location && formData[field] === original[field];
+    const years = original.year && !YEARS.includes(Number(original.year)) ? [...YEARS, Number(original.year)] : YEARS;
 
     const { tags } = useTags();
 
@@ -45,27 +66,35 @@ export default function LocationForm({ onClose, onAddLocation }) {
         setError(null);
 
         try {
-            // Forward Geocoding using free Nominatim API
-            const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(formData.city)}&format=json&limit=1`);
-            const data = await res.json();
+            let position = location && { lat: location.lat, lng: location.lng };
+            if (!isSame('city')) {
+                // Forward Geocoding using free Nominatim API
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(formData.city)}&format=json&limit=1`);
+                const data = await res.json();
 
-            if (!data || data.length === 0) {
-                throw new Error("Could not find coordinates for this city.");
+                if (!data || data.length === 0) {
+                    throw new Error(t('locationForm.cityNotFound'));
+                }
+                position = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
             }
 
-            const newLoc = {
-                id: `loc-${Date.now()}`,
-                lat: parseFloat(data[0].lat),
-                lng: parseFloat(data[0].lon),
+            // Older memories may hold wording such as "2024年春", or several tags; keep what was not edited
+            const isSameDate = isSame('year') && isSame('month');
+            const otherTags = (location?.tags || []).slice(1).filter(id => id !== formData.tag);
+
+            const saved = {
+                ...location,
+                ...position,
+                id: location?.id ?? `loc-${Date.now()}`,
                 name: formData.city,
-                date: `${formData.year}-${formData.month.padStart(2, '0')}`,
+                date: isSameDate ? location.date : [formData.year, formData.month && formData.month.padStart(2, '0')].filter(Boolean).join('-'),
                 title: formData.title,
                 description: formData.description,
-                tags: [formData.tag].filter(Boolean),
+                tags: [formData.tag, ...otherTags].filter(Boolean),
                 photos: formData.photos
             };
 
-            await onAddLocation(newLoc);
+            await onSave(saved);
             onClose();
         } catch (err) {
             setError(err.message);
@@ -81,7 +110,7 @@ export default function LocationForm({ onClose, onAddLocation }) {
                     <X size={20} />
                 </button>
 
-                <h2>{t('locationForm.title')}</h2>
+                <h2>{t(location ? 'locationForm.editTitle' : 'locationForm.title')}</h2>
                 {error && <div className="error-message">{error}</div>}
 
                 <form onSubmit={handleSubmit}>
@@ -93,12 +122,14 @@ export default function LocationForm({ onClose, onAddLocation }) {
                     <div className="form-group">
                         <label>{t('locationForm.date')}</label>
                         <div className="date-selects">
-                            <select name="year" value={formData.year} onChange={handleChange} aria-label={t('locationForm.year')}>
-                                {YEARS.map(year => (
+                            <select name="year" required={!isSame('month')} value={formData.year} onChange={handleChange} aria-label={t('locationForm.year')}>
+                                {!original.year && <option value="">{location.date || t('timeline.undated')}</option>}
+                                {years.map(year => (
                                     <option key={year} value={year}>{language === 'zh' ? `${year} 年` : year}</option>
                                 ))}
                             </select>
                             <select name="month" value={formData.month} onChange={handleChange} aria-label={t('locationForm.month')}>
+                                {!original.month && <option value="">{original.year && isSame('year') ? location.date : '—'}</option>}
                                 {Array.from({ length: 12 }, (_, i) => (
                                     <option key={i} value={i + 1}>
                                         {language === 'zh' ? `${i + 1} 月` : new Date(2000, i).toLocaleDateString('en-US', { month: 'long' })}
@@ -128,7 +159,8 @@ export default function LocationForm({ onClose, onAddLocation }) {
                                     <button
                                         key={tag.id}
                                         type="button"
-                                        onClick={() => setFormData(prev => ({ ...prev, tag: tag.id }))}
+                                        onClick={() => setFormData(prev => ({ ...prev, tag: prev.tag === tag.id ? '' : tag.id }))}
+                                        aria-pressed={formData.tag === tag.id}
                                         style={{
                                             display: 'flex',
                                             alignItems: 'center',
@@ -177,8 +209,16 @@ export default function LocationForm({ onClose, onAddLocation }) {
                         {formData.photos.length > 0 && (
                             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
                                 {formData.photos.map((photo, idx) => (
-                                    <div key={idx} style={{ position: 'relative', width: '60px', height: '60px', borderRadius: '4px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.2)' }}>
-                                        <img src={photo} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    <div key={photo} className="photo-preview">
+                                        <img src={photo} alt="" />
+                                        <button
+                                            type="button"
+                                            title={t('locationForm.removePhoto')}
+                                            aria-label={`${t('locationForm.removePhoto')} ${idx + 1}`}
+                                            onClick={() => setFormData(prev => ({ ...prev, photos: prev.photos.filter(other => other !== photo) }))}
+                                        >
+                                            <X size={14} />
+                                        </button>
                                     </div>
                                 ))}
                             </div>
