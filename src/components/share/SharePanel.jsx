@@ -31,7 +31,7 @@ export default function SharePanel({ memory, locations, takeSnapshot, onClose })
     const [year, setYear] = useState(years[0] ?? null); // null for all
     const [photo, setPhoto] = useState(memory?.photos?.[0] ?? null);
     const [withPhotos, setWithPhotos] = useState(true);
-    const [withText, setWithText] = useState(true);
+    const [withText, setWithText] = useState(false); // private until the user decides otherwise
     const [picture, setPicture] = useState(null); // { file, url, skippedPhotos }
     const [status, setStatus] = useState('drawing'); // 'drawing' | 'ready' | 'failed'
 
@@ -84,6 +84,7 @@ export default function SharePanel({ memory, locations, takeSnapshot, onClose })
 
     const photos = memory?.photos || [];
     const hasPhotos = locations.some(location => location.photos?.length);
+    const hasText = Boolean(memory?.description || (memory?.title && memory.title !== memory.name));
     const isReady = status === 'ready';
 
     return (
@@ -124,7 +125,7 @@ export default function SharePanel({ memory, locations, takeSnapshot, onClose })
                         ))}
                     </div>
                 )}
-                {memory?.description && <Toggle label={t('share.withText')} checked={withText} onChange={setWithText} />}
+                {hasText && <Toggle label={t('share.withText')} checked={withText} onChange={setWithText} />}
                 {!memory && hasPhotos && <Toggle label={t('share.withPhotos')} checked={withPhotos} onChange={setWithPhotos} />}
             </div>
 
