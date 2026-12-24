@@ -45,3 +45,6 @@ export const plainText = (markdown = '') => markdown
     .replace(/[*_`~]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+/** Position of a photo in the list -> what is written under it in the text. */
+export const photoCaptions = (text = '') => new Map([...text.matchAll(PHOTO_IMAGE)].map(([, caption, index]) => [Number(index), caption]));

@@ -16,6 +16,7 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
   - An unfinished memory is kept as a draft on the device.
 - **Photo Import**: Drop a pile of photos, or a whole folder, on the globe. They are sorted into trips and places by when and where they were taken. Move photos around, fill in what the photos do not tell, and nothing is saved until you agree. Positions are kept to about 1 km.
 - **Time-Lapse Journey Playback**: Hit "Play Journey" to watch the camera automatically fly through your chronological travel history, drawing animated flight arcs between destinations.
+- **Full-Screen Replay**: A trip, or everywhere you have been, as a film without the interface: the camera flies to each stop and its photos open across the screen. Pause, skip or leave at any time.
 - **Bilingual Support (i18n)**: Instantly switch between English and 中文 (Chinese) via the Settings panel.
 - **Timeline**: Every place sits on a line along the bottom, ordered by date. Click one to fly there, or step to the previous and next stop from the details panel.
 - **Immersive Mode**: Press `H` (or the eye button) to hide the interface and focus entirely on the globe.

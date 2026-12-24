@@ -50,6 +50,17 @@ export const translations = {
             disband: 'Ungroup this trip',
             disbandConfirm: 'Ungroup {name}? Its memories are kept.'
         },
+        film: {
+            open: 'Full-screen replay',
+            allPlaces: 'My Travels',
+            distance: ', about {distance} km in straight lines',
+            again: 'Watch again',
+            exit: 'Leave the replay',
+            previous: 'Previous stop',
+            next: 'Next stop',
+            pause: 'Pause',
+            resume: 'Continue'
+        },
         photoImport: {
             open: 'Import photos',
             title: 'Import Photos',
@@ -357,6 +368,17 @@ export const translations = {
             saveFailed: '这次旅程没能保存，可能是浏览器空间不足或禁止了存储。',
             disband: '解散这次旅程',
             disbandConfirm: '确定要解散 {name} 吗？里面的记忆都会保留。'
+        },
+        film: {
+            open: '全屏回看',
+            allPlaces: '我的足迹',
+            distance: '，连起来约 {distance} 公里',
+            again: '再看一遍',
+            exit: '退出回看',
+            previous: '上一站',
+            next: '下一站',
+            pause: '暂停',
+            resume: '继续'
         },
         photoImport: {
             open: '批量放照片',
