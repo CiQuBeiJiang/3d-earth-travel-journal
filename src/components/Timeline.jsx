@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Play, Plus, Route, Square } from 'lucide-react';
+import { Images, Play, Plus, Route, Square } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { dateValue, formatDate, splitName, tagLabel } from '../utils/locations';
 import { groupTrips } from '../utils/trips';
@@ -107,7 +107,7 @@ function layoutTrips(points, width) {
 }
 
 export default function Timeline({
-    locations, tags, activeTag, onTagChange, selectedId, onSelect, onPreview, openTrip, onOpenTrip, onNewTrip, isPlaying, onPlay, onStop, onAdd
+    locations, tags, activeTag, onTagChange, selectedId, onSelect, onPreview, openTrip, onOpenTrip, onNewTrip, onImport, isPlaying, onPlay, onStop, onAdd
 }) {
     const { t, language } = useLanguage();
     const lineRef = useRef(null);
@@ -199,25 +199,29 @@ export default function Timeline({
 
     return (
         <div className="timeline">
-            {locations.length > 0 && (
-                <div className="timeline-tags">
-                    {tags.length > 0 && [null, ...tags].map(tag => (
-                        <button
-                            key={tag?.id ?? 'all'}
-                            type="button"
-                            className={activeTag === (tag?.id ?? null) ? 'is-active' : ''}
-                            aria-pressed={activeTag === (tag?.id ?? null)}
-                            onClick={() => onTagChange(tag?.id ?? null)}
-                        >
-                            {tag ? tagLabel(tag, t) : t('timeline.all')}
-                        </button>
-                    ))}
+            <div className="timeline-tags">
+                {tags.length > 0 && [null, ...tags].map(tag => (
+                    <button
+                        key={tag?.id ?? 'all'}
+                        type="button"
+                        className={activeTag === (tag?.id ?? null) ? 'is-active' : ''}
+                        aria-pressed={activeTag === (tag?.id ?? null)}
+                        onClick={() => onTagChange(tag?.id ?? null)}
+                    >
+                        {tag ? tagLabel(tag, t) : t('timeline.all')}
+                    </button>
+                ))}
+                {locations.length > 0 && (
                     <button type="button" className="timeline-new-trip" onClick={onNewTrip}>
                         <Route size={16} />
                         {t('trips.new')}
                     </button>
-                </div>
-            )}
+                )}
+                <button type="button" className="timeline-new-trip" onClick={onImport}>
+                    <Images size={16} />
+                    {t('photoImport.open')}
+                </button>
+            </div>
             <div className="timeline-row">
                 {locations.length > 1 && (
                     <button

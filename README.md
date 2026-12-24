@@ -14,6 +14,7 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
   - Write like in a diary: formatting shows as you type and photos can go between paragraphs. Text is stored as Markdown.
   - Date and place are read from the photos. The place name comes from OpenStreetMap (Nominatim), which receives the position rounded to about 100 m, never the photo.
   - An unfinished memory is kept as a draft on the device.
+- **Photo Import**: Drop a pile of photos, or a whole folder, on the globe. They are sorted into trips and places by when and where they were taken. Move photos around, fill in what the photos do not tell, and nothing is saved until you agree. Positions are kept to about 1 km.
 - **Time-Lapse Journey Playback**: Hit "Play Journey" to watch the camera automatically fly through your chronological travel history, drawing animated flight arcs between destinations.
 - **Bilingual Support (i18n)**: Instantly switch between English and 中文 (Chinese) via the Settings panel.
 - **Timeline**: Every place sits on a line along the bottom, ordered by date. Click one to fly there, or step to the previous and next stop from the details panel.
