@@ -4,7 +4,7 @@ import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
 import LocationForm from './components/LocationForm';
 import SettingsPanel from './components/SettingsPanel';
-import ShortcutModal from './components/ShortcutModal';
+import ShortcutsPanel from './components/ShortcutsPanel';
 import Timeline from './components/Timeline';
 import { FontSizeProvider } from './contexts/FontSizeContext';
 import { GlobeSettingsProvider } from './contexts/GlobeSettingsContext';
@@ -61,6 +61,7 @@ function MainApp() {
   const select = useCallback(location => {
     setJourney(null);
     setSelectedId(location?.id ?? null);
+    setOpenDialog(null); // the details take the place of the settings
   }, []);
   const deselect = useCallback(() => select(null), [select]);
 
@@ -108,6 +109,7 @@ function MainApp() {
   };
 
   const playJourney = () => {
+    setOpenDialog(null);
     setJourney({ stops: visibleLocations, index: 0 });
     setSelectedId(visibleLocations[0].id);
   };
@@ -145,19 +147,21 @@ function MainApp() {
     : t(count === 1 ? 'app.onePlace' : 'app.places', { count });
   const summary = !from ? places : `${places}${t(from === to ? 'app.inYear' : 'app.yearRange', { from, to })}`;
 
-  const showDetails = selected !== null && !isImmersive;
-  const className = ['app-container', showDetails && 'has-details', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
+  const isEditing = openDialog === 'form' || openDialog === 'edit';
+  const showDetails = selected !== null && !isImmersive && !openDialog;
+  const hasPanel = showDetails || openDialog !== null;
+  const className = ['app-container', hasPanel && 'has-details', isImmersive && 'is-immersive'].filter(Boolean).join(' ');
 
   return (
     <div className={className}>
       <Earth
         markers={markers}
         arcs={routeArcs}
-        onMarkerClick={select}
+        onMarkerClick={location => { if (!isEditing) select(location); }}
         onCountriesChange={setCountryCount}
         autoRotate={isRotating && !selected}
         focusedLocation={selected}
-        layout={isImmersive ? 'full' : showDetails ? 'details' : 'home'}
+        layout={isImmersive ? 'full' : hasPanel ? 'details' : 'home'}
       />
 
       {!isImmersive && (
@@ -192,18 +196,20 @@ function MainApp() {
       </div>
 
       {!isImmersive && isLoaded && (
-        <Timeline
-          locations={visibleLocations}
-          tags={usedTags}
-          activeTag={currentTag}
-          onTagChange={tag => { setActiveTag(tag); deselect(); }}
-          selectedId={selected?.id}
-          onSelect={select}
-          isPlaying={journey !== null}
-          onPlay={playJourney}
-          onStop={() => setJourney(null)}
-          onAdd={() => setOpenDialog('form')}
-        />
+        <div className={isEditing ? 'is-paused' : undefined} inert={isEditing}>
+          <Timeline
+            locations={visibleLocations}
+            tags={usedTags}
+            activeTag={currentTag}
+            onTagChange={tag => { setActiveTag(tag); deselect(); }}
+            selectedId={selected?.id}
+            onSelect={select}
+            isPlaying={journey !== null}
+            onPlay={playJourney}
+            onStop={() => setJourney(null)}
+            onAdd={() => setOpenDialog('form')}
+          />
+        </div>
       )}
 
       <LocationDetails
@@ -228,7 +234,7 @@ function MainApp() {
       {openDialog === 'settings' && (
         <SettingsPanel onClose={() => setOpenDialog(null)} onShowShortcuts={() => setOpenDialog('shortcuts')} />
       )}
-      {openDialog === 'shortcuts' && <ShortcutModal onClose={() => setOpenDialog(null)} />}
+      {openDialog === 'shortcuts' && <ShortcutsPanel onClose={() => setOpenDialog('settings')} />}
     </div>
   );
 }
