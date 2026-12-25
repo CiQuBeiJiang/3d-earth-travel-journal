@@ -272,6 +272,23 @@ export const translations = {
             never: 'No backup yet',
             checked: 'Backed up {memories} memories and {photos} photos. The file was checked and can be imported.'
         },
+        landmarks: {
+            title: 'Landmark',
+            'country-flag': 'Local flag',
+            'travel-flag': 'Plain flag',
+            'snow-mountain': 'Snowy peak',
+            'palm-island': 'Palm island',
+            campsite: 'Campsite',
+            lighthouse: 'Lighthouse',
+            pagoda: 'Pagoda',
+            castle: 'Castle',
+            skyline: 'City',
+            'ferris-wheel': 'Ferris wheel',
+            'eiffel-tower': 'Eiffel Tower',
+            'tokyo-tower': 'Tokyo Tower',
+            'empire-state': 'Empire State',
+            'giant-panda': 'Panda'
+        },
         locationForm: {
             title: 'New Memory',
             editTitle: 'Edit Memory',
@@ -609,6 +626,23 @@ export const translations = {
             last: '上次备份：{date}',
             never: '还没有备份过',
             checked: '已备份 {memories} 条记忆和 {photos} 张照片，检查过可以正常导入。'
+        },
+        landmarks: {
+            title: '地标',
+            'country-flag': '当地旗帜',
+            'travel-flag': '小旗子',
+            'snow-mountain': '雪山',
+            'palm-island': '椰岛',
+            campsite: '营地',
+            lighthouse: '灯塔',
+            pagoda: '古塔',
+            castle: '城堡',
+            skyline: '都市',
+            'ferris-wheel': '摩天轮',
+            'eiffel-tower': '埃菲尔铁塔',
+            'tokyo-tower': '东京塔',
+            'empire-state': '帝国大厦',
+            'giant-panda': '熊猫'
         },
         locationForm: {
             title: '写一段新的记忆',

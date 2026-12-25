@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { contains, countryNear, loadBorders } from './countries';
 import { countryName } from '../../utils/placeNames';
 import './borders.css';
 
@@ -16,7 +17,6 @@ const GLOW_SHARE = 0.09; // of the country's shorter side
 const GLOW_STROKES = 9;
 const GLOW_STEP = 0.11; // opacity of one stroke
 const GLOW_FILL = 0.08;
-const NEAR_COAST = 0.5; // degrees; a coastal city can fall just outside the simplified shoreline
 const PART_OF = { HK: 'CN', MO: 'CN' }; // counted with the country they belong to
 const HIGHLIGHT_COLOR = '#ffc27a';
 const RADIANS = Math.PI / 180;
@@ -29,19 +29,6 @@ const toVector = (lng, lat, radius) => new THREE.Vector3(
 ).multiplyScalar(radius);
 
 const toLngLat = ({ x, y, z }) => [Math.atan2(x, z) / RADIANS, Math.atan2(y, Math.hypot(x, z)) / RADIANS];
-
-/** The file stores hundredths of a degree, each point relative to the one before. */
-function decode(line) {
-    const points = [];
-    let x = 0;
-    let y = 0;
-    for (let i = 0; i < line.length; i += 2) {
-        x += line[i];
-        y += line[i + 1];
-        points.push([x / 100, y / 100]);
-    }
-    return points;
-}
 
 /** Calls `emit` with both ends of every short segment. */
 function eachSegment(points, emit) {
@@ -75,53 +62,6 @@ function createLines(lines, radius, materials, include = () => true) {
 
 // The map data cuts countries straight along the 180° line and across the South Pole
 const isMapCut = ends => ends.every(([lng]) => Math.abs(lng) > 179.99) || ends.every(([, lat]) => lat < -89.9);
-
-function boundsOf(rings) {
-    const bounds = [180, 90, -180, -90];
-    rings.forEach(ring => ring.forEach(([x, y]) => {
-        bounds[0] = Math.min(bounds[0], x);
-        bounds[1] = Math.min(bounds[1], y);
-        bounds[2] = Math.max(bounds[2], x);
-        bounds[3] = Math.max(bounds[3], y);
-    }));
-    return bounds;
-}
-
-/** Even-odd test over all rings, so holes such as Lesotho are left out. */
-function contains({ rings, bounds }, [x, y]) {
-    if (x < bounds[0] || y < bounds[1] || x > bounds[2] || y > bounds[3]) return false;
-    let inside = false;
-    rings.forEach(ring => {
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-            const [xi, yi] = ring[i];
-            const [xj, yj] = ring[j];
-            if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-        }
-    });
-    return inside;
-}
-
-/** The country at a point, or the closest one within reach of the coast. */
-function countryNear(countries, [x, y]) {
-    const exact = countries.find(country => contains(country, [x, y]));
-    if (exact) return exact;
-    const scale = Math.cos(y * RADIANS);
-    let best = null;
-    let bestDistance = NEAR_COAST;
-    countries.forEach(country => {
-        const [west, south, east, north] = country.bounds;
-        const reach = NEAR_COAST / Math.max(scale, 0.1);
-        if (x < west - reach || x > east + reach || y < south - NEAR_COAST || y > north + NEAR_COAST) return;
-        country.rings.forEach(ring => ring.forEach(([px, py]) => {
-            const distance = Math.hypot((px - x) * scale, py - y);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = country;
-            }
-        }));
-    });
-    return best;
-}
 
 /** Fill a country on a canvas that shows the area [west, south, east, north]. */
 function fillCountry(context, { rings }, [west, south, east, north]) {
@@ -298,18 +238,13 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
     Object.entries(listeners).forEach(([type, listener]) => container.addEventListener(type, listener, true));
 
     async function fetchBorders() {
-        const response = await fetch(`${import.meta.env.BASE_URL}data/borders.json`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
+        const data = await loadBorders();
         if (disposed) return;
 
-        countries = data.countries.map(({ rings, ...country }) => {
-            const decoded = rings.map(decode);
-            return { ...country, rings: decoded, bounds: boundsOf(decoded) };
-        });
+        countries = data.countries;
         borderLines = [
-            ...createLines(data.solid.map(decode), lineRadius, solidMaterials),
-            ...createLines(data.disputed.map(decode), lineRadius, disputedMaterials)
+            ...createLines(data.solid, lineRadius, solidMaterials),
+            ...createLines(data.disputed, lineRadius, disputedMaterials)
         ];
         group.add(...borderLines);
         applyStyle();

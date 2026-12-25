@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createModelMaterial } from './modelKit';
-import { landmarkFor } from './landmarkModels';
+import { flagCodeAt, loadFlag } from './flags';
+import { COUNTRY_FLAG, landmarkFor, TRAVEL_FLAG } from './landmarkModels';
 
 const RAD = Math.PI / 180;
 const VIEW_TILT = 34; // degrees between the camera and the place, so models are seen from the side
@@ -54,16 +55,16 @@ export function createLandmarks({ radius, sunInView }) {
     const group = new THREE.Group();
     const sunDirection = new THREE.Vector3(0, 0, 1);
     const time = { value: 0 };
-    const material = createModelMaterial({ sunDirection, planetRadius: radius, time, fill: 1.6 });
+    const light = { sunDirection, planetRadius: radius, time, fill: 1.6 };
+    const material = createModelMaterial(light);
     const shadowPlane = new THREE.PlaneGeometry(SHADOW_REACH * 2, SHADOW_REACH * 2);
     const standing = new Map(); // place key -> landmark on the globe
     let focused = null;
 
-    const keyOf = (place, color) => `${place.id}|${place.lat}|${place.lng}|${color}`;
+    const keyOf = (place, color) => `${place.id}|${place.lat}|${place.lng}|${place.landmark}|${color}`;
 
     const raise = (place, color, scale) => {
         const landmark = landmarkFor(place);
-        const geometry = landmark.build(color);
 
         // Local axes at the place: x east, y up, z south (towards the camera)
         const site = new THREE.Group();
@@ -77,7 +78,7 @@ export function createLandmarks({ radius, sunInView }) {
         site.matrix.scale(new THREE.Vector3().setScalar(radius * MODEL_SCALE * landmark.size * scale));
         site.matrix.setPosition(up.clone().multiplyScalar(radius * 1.001));
 
-        const model = new THREE.Mesh(geometry, material);
+        const model = new THREE.Mesh(landmark.build(color), material);
         model.rotation.y = landmark.yaw;
         model.raycast = () => {}; // the globe below stays clickable
         site.add(model);
@@ -99,12 +100,42 @@ export function createLandmarks({ radius, sunInView }) {
         shadow.raycast = () => {};
         site.add(shadow);
         group.add(site);
-        return { site, model, shadow, geometry, east, south, up, progress: 0, wait: RISE_DELAY };
+        const item = { site, model, shadow, cloth: null, east, south, up, progress: 0, wait: RISE_DELAY };
+        if (landmark === COUNTRY_FLAG) hoist(item, place, color);
+        return item;
+    };
+
+    /** Puts the flag of the country on its pole, or the ordinary flag when there is none to show. */
+    const hoist = async (item, place, color) => {
+        item.isWaiting = true;
+        let picture = null;
+        try {
+            const code = await flagCodeAt(place);
+            picture = code && await loadFlag(code);
+        } catch (error) {
+            console.error('Failed to load the flag:', error);
+        }
+        item.isWaiting = false;
+        if (!item.site.parent) { // closed again meanwhile
+            picture?.dispose();
+        } else if (picture) {
+            item.cloth = new THREE.Mesh(COUNTRY_FLAG.buildCloth(), createModelMaterial({ ...light, picture }));
+            item.cloth.raycast = () => {};
+            item.model.add(item.cloth);
+        } else {
+            item.model.geometry.dispose();
+            item.model.geometry = TRAVEL_FLAG.build(color);
+        }
     };
 
     const remove = (key, item) => {
         item.site.removeFromParent();
-        item.geometry.dispose();
+        item.model.geometry.dispose();
+        if (item.cloth) {
+            item.cloth.material.uniforms.picture.value.dispose();
+            item.cloth.material.dispose();
+            item.cloth.geometry.dispose();
+        }
         item.shadow.material.dispose();
         standing.delete(key);
     };
@@ -125,7 +156,7 @@ export function createLandmarks({ radius, sunInView }) {
         standing.forEach((item, key) => {
             if (key === focused) {
                 item.wait -= elapsed;
-                if (item.wait <= 0) item.progress = Math.min(1, item.progress + elapsed / RISE_TIME);
+                if (item.wait <= 0 && !item.isWaiting) item.progress = Math.min(1, item.progress + elapsed / RISE_TIME);
             } else {
                 item.progress -= elapsed / SINK_TIME;
                 if (item.progress <= 0) return remove(key, item);

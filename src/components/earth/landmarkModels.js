@@ -1,23 +1,7 @@
 import * as THREE from 'three';
+import { COMMON_LANDMARKS } from './commonLandmarks';
+import { addBase, BRONZE, GOLD, IVORY, LAMP, lerp, SHADE } from './landmarkParts';
 import { createModel } from './modelKit';
-
-// All models stand on y = 0, face +Z and are about 10 units tall.
-
-// Every model is an ivory miniature with warm gold details, so they read as one set
-// and leave the colour to the globe.
-const IVORY = { color: '#c9b48f', shine: 0.05 };
-const SHADE = { color: '#8f7c60', shine: 0.05 };
-const GOLD = { color: '#b06f22', shine: 0.45 };
-const BRONZE = { color: '#2a2019', shine: 0.2 };
-const LAMP = { color: '#ffd08a', glow: 0.8 };
-
-/** The round base every model stands on: dark bronze with a gold rim. */
-function addBase(model, radius) {
-    model.lathe([[0, -0.6], [radius, -0.6], [radius, 0.06], [0, 0.06]], BRONZE, {}, 72);
-    model.lathe([[radius, -0.1], [radius + 0.12, -0.1], [radius + 0.12, 0.1], [radius - 0.04, 0.1], [radius - 0.04, 0.05]], GOLD, {}, 72);
-}
-
-const lerp = (a, b, k) => a + (b - a) * k;
 
 /** Reads a [height, value] table with straight lines between the entries. */
 const table = rows => height => {
@@ -253,25 +237,45 @@ function giantPanda() {
     return model.build();
 }
 
-/** For places without a model of their own: a flag on a small cairn, in the colour of the place. */
-function travelFlag(color) {
-    const model = createModel();
-    const metal = GOLD;
-    // The tag colour, softened towards ivory
-    const tint = `#${new THREE.Color(color).lerp(new THREE.Color(IVORY.color), 0.45).getHexString()}`;
+/** A flagpole on a small cairn. */
+function addFlagpole(model) {
     addBase(model, 1.7);
     [[0, 0.32, 0, 0.95], [0.85, 0.2, 0.35, 0.6], [-0.75, 0.22, 0.45, 0.62], [-0.35, 0.2, -0.75, 0.62],
         [0.55, 0.2, -0.65, 0.55], [0.1, 0.18, 0.95, 0.48], [0.12, 0.72, 0.08, 0.5]].forEach(([x, y, z, size], i) =>
         model.add(new THREE.IcosahedronGeometry(size, 0), i % 3 ? SHADE : IVORY,
             { at: [x, y, z], turn: [i, i * 2.1, i * 0.7], scale: [1, 0.7, 1] }));
-    model.tube(0.075, 0.1, 8.6, metal, { at: [0, 4.3, 0] }, 14);
+    model.tube(0.075, 0.1, 8.6, GOLD, { at: [0, 4.3, 0] }, 14);
     model.ball(0.2, LAMP, { at: [0, 8.7, 0] }, 16);
+}
+
+/** For places without a model of their own: a flag in the colour of the place. */
+function travelFlag(color) {
+    const model = createModel();
+    // The tag colour, softened towards ivory
+    const tint = `#${new THREE.Color(color).lerp(new THREE.Color(IVORY.color), 0.45).getHexString()}`;
+    addFlagpole(model);
 
     const cloth = (width, from, to, look) =>
         model.add(new THREE.PlaneGeometry(width, 2.7, 28, 1), { flutter: 1, ...look }, { at: [(from + to) / 2, 7.05, 0] });
     cloth(0.45, 0.06, 0.51, IVORY);
     cloth(3.75, 0.51, 4.26, { color: tint });
     return model.build();
+}
+
+function flagpole() {
+    const model = createModel();
+    addFlagpole(model);
+    return model.build();
+}
+
+/** The cloth for `flagpole`, to be printed with a national flag. */
+function flagCloth() {
+    const sheet = () => new THREE.PlaneGeometry(3.9, 2.925, 32, 1);
+    const model = createModel();
+    model.add(sheet(), { color: '#ffffff', flutter: 1 }, { at: [2.02, 6.95, 0] });
+    const cloth = model.build();
+    cloth.setAttribute('uv', sheet().toNonIndexed().attributes.uv);
+    return cloth;
 }
 
 /**
@@ -289,6 +293,9 @@ export const LANDMARKS = [
 
 export const TRAVEL_FLAG = { id: 'travel-flag', yaw: 0.25, size: 0.82, shadow: [1.1, 0.5], build: travelFlag };
 
+/** The flag of the country the place is in. Its cloth is a mesh of its own, as it shows a picture. */
+export const COUNTRY_FLAG = { ...TRAVEL_FLAG, id: 'country-flag', build: flagpole, buildCloth: flagCloth };
+
 const EARTH_KM = 6371;
 const RAD = Math.PI / 180;
 
@@ -298,6 +305,14 @@ function distanceKm(a, b) {
     return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** The landmark a place gets by itself: the one of its city, or a flag. */
+export function ownLandmark(place) {
+    return (place && LANDMARKS.find(landmark => distanceKm(landmark, place) <= landmark.reach)) || TRAVEL_FLAG;
+}
+
+/** What can be chosen instead, for any place. Memories store the `id` as `landmark`, so ids must not change. */
+export const CHOICES = [COUNTRY_FLAG, TRAVEL_FLAG, ...COMMON_LANDMARKS];
+
 export function landmarkFor(place) {
-    return LANDMARKS.find(landmark => distanceKm(landmark, place) <= landmark.reach) || TRAVEL_FLAG;
+    return CHOICES.find(landmark => landmark.id === place.landmark) || ownLandmark(place);
 }
