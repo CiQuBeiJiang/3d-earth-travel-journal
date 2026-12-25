@@ -2,19 +2,19 @@ import * as THREE from 'three';
 import { countryNear, loadBorders } from './countries';
 
 // Places where the choice of flag is disputed get none until the owner decides
-const NO_FLAG = new Set(['TW', 'HK', 'MO', 'PS', 'XK', 'EH']);
+const NO_FLAG = new Set(['PS', 'XK', 'EH']);
 const DISPUTED = [ // west, south, east, north
     [32.4, 44.3, 36.7, 46.2], // Crimea
     [37, 46.8, 40.3, 49.9], // Donbas
     [73.4, 32.6, 80.4, 36.9], // Kashmir and Aksai Chin
     [91.5, 26.7, 97.5, 29.4], // Arunachal Pradesh / South Tibet
     [35.6, 32.65, 35.95, 33.35], // Golan
-    [35.15, 31.68, 35.3, 31.9], // Jerusalem
-    [113.52, 22.1, 113.6, 22.217] // Macau, too small for the shapes
+    [35.15, 31.68, 35.3, 31.9] // Jerusalem
 ];
 // Neighbours the simplified shapes get wrong
 const CORRECTIONS = [
     { area: [12.445, 41.9, 12.4585, 41.9075], code: 'VA' },
+    { area: [113.52, 22.1, 113.6, 22.217], code: 'MO' },
     { area: [113.75, 22.515, 114.4, 22.8], code: 'CN' }, // Shenzhen
     { area: [113.75, 22.46, 113.95, 22.8], code: 'CN' } // Shekou
 ];
