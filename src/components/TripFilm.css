@@ -254,7 +254,7 @@
     flex: 1;
     gap: 6px;
     min-width: 0;
-    margin-left: 20px;
+    margin: 0 8px 0 20px;
 }
 
 .film-stops.is-dense {
