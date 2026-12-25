@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Route, Share2, Trash2, X } from 'lucide-react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
@@ -8,18 +8,35 @@ import { photoCredit } from '../data/travelData';
 import { formatDate, splitName, tagLabel } from '../utils/locations';
 import { photoIndex, photosInText } from '../utils/story';
 import { tripOf } from '../utils/trips';
+import PhotoStack from './PhotoStack';
 import './LocationDetails.css';
+
+const PHONE = window.matchMedia('(max-width: 768px)');
+const watchPhone = onChange => {
+    PHONE.addEventListener('change', onChange);
+    return () => PHONE.removeEventListener('change', onChange);
+};
 
 function Photos({ photos, name }) {
     const { t } = useLanguage();
     const [current, setCurrent] = useState(0);
     const [failed, setFailed] = useState([]);
+    const isPhone = useSyncExternalStore(watchPhone, () => PHONE.matches);
     const available = photos.filter(src => !failed.includes(src));
     if (!available.length) return null;
 
-    const main = available[Math.min(current, available.length - 1)];
-    const credit = photoCredit(main);
+    const index = Math.min(current, available.length - 1);
+    const main = available[index];
+    const author = photoCredit(main);
+    const credit = author && (
+        <a className="details-credit" href={author.url} target="_blank" rel="noreferrer">
+            {t('locationDetails.photoBy', { author: author.author })}
+        </a>
+    );
     const onError = src => () => setFailed(previous => [...previous, src]);
+    if (isPhone) {
+        return <PhotoStack photos={available} current={index} onChange={setCurrent} onError={onError} name={name} credit={credit} />;
+    }
     return (
         <div className="details-photos">
             <img className="details-photo" src={main} alt={name} onError={onError(main)} />
@@ -38,11 +55,7 @@ function Photos({ photos, name }) {
                     ))}
                 </div>
             )}
-            {credit && (
-                <a className="details-credit" href={credit.url} target="_blank" rel="noreferrer">
-                    {t('locationDetails.photoBy', { author: credit.author })}
-                </a>
-            )}
+            {credit}
         </div>
     );
 }
