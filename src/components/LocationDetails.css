@@ -293,29 +293,11 @@
         margin-bottom: 0;
     }
 
-    /* Small photos, so the title and the text are there without scrolling */
-    .details-photos {
-        display: grid;
-        grid-template: min(120px, 13vh) auto / 1fr auto;
-        gap: 0 8px;
-        margin-bottom: 12px;
-    }
-
-    .details-photo {
-        height: 100%;
-        min-height: 0;
-        aspect-ratio: auto;
-    }
-
-    .details-thumbs {
-        flex-direction: column;
-        margin-top: 0;
-        overflow: hidden auto;
-    }
-
-    .details-credit {
-        grid-column: 1 / -1;
-        margin-top: 4px;
+    /* A photo thrown aside leaves at the edge of the screen and must not make the text scroll sideways */
+    .details-scroll {
+        margin: 0 -20px;
+        padding: 0 20px;
+        overflow-x: hidden;
     }
 
     .details h2 {
