@@ -4,6 +4,9 @@ const fs = require('fs');
 const samples = require('../src/data/samples.json');
 
 const isDev = process.env.NODE_ENV === 'development';
+// The app's first name; the memories saved since then are in this folder
+app.setPath('userData', path.join(app.getPath('appData'), 'temp-app'));
+
 const dataFilePath = path.join(app.getPath('userData'), 'travelData.json');
 const tagsFilePath = path.join(app.getPath('userData'), 'tagsData.json');
 

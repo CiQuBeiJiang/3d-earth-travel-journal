@@ -39,6 +39,11 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          # 线上的寰迹用自己的 Supabase 项目；其他人的副本不会连到它，
+          # 要用自己的项目，就在仓库的 Actions variables 里填这两个值（都可以公开）
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || (github.repository == 'CiQuBeiJiang/3d-earth-travel-journal' && 'https://ggkngkbqwriqcljfrmig.supabase.co') || '' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || (github.repository == 'CiQuBeiJiang/3d-earth-travel-journal' && 'sb_publishable_McxCJVuebXDkAWsWxxGjVQ_x23hCgdR') || '' }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

@@ -1,7 +1,17 @@
 {
-  "name": "temp-app",
+  "name": "huanji",
+  "description": "A travel journal on a realistic 3D globe",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "license": "MIT",
+  "homepage": "https://ciqubeijiang.cn/3d-earth-travel-journal/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CiQuBeiJiang/3d-earth-travel-journal.git"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
