@@ -8,6 +8,7 @@
     position: relative;
     /* Leaves room for the choices and buttons on ordinary laptop screens */
     width: min(100%, (100vh - 330px) * 0.75);
+    width: min(100%, (100dvh - 330px) * 0.75);
     min-width: 200px;
     aspect-ratio: 3 / 4;
     margin: 0 auto 16px;
@@ -161,5 +162,6 @@
 
     .share-preview {
         width: min(100%, (88vh - 300px) * 0.75);
+        width: min(100%, (88dvh - 300px) * 0.75);
     }
 }
