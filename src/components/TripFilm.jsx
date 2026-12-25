@@ -5,6 +5,7 @@ import { photoCredit } from '../data/travelData';
 import { excerpt, filmScenes } from '../utils/film';
 import { formatDate, splitName } from '../utils/locations';
 import { tripDates, tripDistance } from '../utils/trips';
+import MusicButton from './MusicButton';
 import './TripFilm.css';
 
 const CONTROLS_TIME = 2500; // ms the controls stay after the last movement
@@ -302,6 +303,7 @@ export default function TripFilm({ title, stops, isPaused, onPausedChange, onSto
                             );
                         })}
                     </div>
+                    <MusicButton />
                 </div>
             </div>
         </div>
