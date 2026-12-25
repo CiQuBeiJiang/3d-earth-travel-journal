@@ -17,6 +17,8 @@ export const translations = {
             settings: 'Settings',
             hideInterface: 'Hide interface (H)',
             showInterface: 'Show interface (H)',
+            musicOn: 'Turn music on',
+            musicOff: 'Turn music off',
             loadFailed: 'Could not read the saved memories. Reload the page to try again.'
         },
         timeline: {
@@ -370,6 +372,8 @@ export const translations = {
             settings: '设置',
             hideInterface: '隐藏界面（H）',
             showInterface: '显示界面（H）',
+            musicOn: '打开音乐',
+            musicOff: '关闭音乐',
             loadFailed: '没能读取已保存的记忆，请刷新页面再试一次。'
         },
         timeline: {

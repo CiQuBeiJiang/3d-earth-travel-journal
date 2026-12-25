@@ -21,6 +21,7 @@ A stunning, interactive 3D WebGL globe application built with React and Three.js
 - **On This Day**: Now and then the journal mentions where you were on this day, or in this month, of an earlier year. Click the line to fly there. Visitors never see it, and it can be turned off in Settings.
 - **Bilingual Support (i18n)**: Instantly switch between English and 中文 (Chinese) via the Settings panel.
 - **Timeline**: Every place sits on a line along the bottom, ordered by date. Click one to fly there, or step to the previous and next stop from the details panel.
+- **Background Music**: A quiet ambient piece made for this journal, playing from the first click. The speaker button turns it off, and the browser remembers that.
 - **Immersive Mode**: Press `H` (or the eye button) to hide the interface and focus entirely on the globe.
 
 ## 💾 Where Your Memories Are Saved
@@ -113,6 +114,8 @@ The sample memories use these photos, all under [CC BY 2.0](https://creativecomm
 - `newyork-central-park`: [Matt Robinson](https://www.flickr.com/photos/fumauk/11390092333/)
 - `newyork-skyline`: [MK Feeney](https://www.flickr.com/photos/feeney1982/12482680215/)
 - `newyork-lights`: [Rob Young](https://www.flickr.com/photos/rob-young/11655069286/)
+
+The background music is an original piece, generated from code without any recordings or samples.
 
 Fonts: [Inter](https://github.com/rsms/inter) and [Noto Serif SC](https://github.com/notofonts/noto-cjk), both under the SIL Open Font License 1.1, bundled through Fontsource.
 
