@@ -36,9 +36,10 @@
   line-height: 1.4;
 }
 
+/* Brighter than other secondary text, as the globe can pass behind it */
 .app-header p {
   font-size: 0.9em;
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .app-wishes {
@@ -48,7 +49,7 @@
   min-height: 36px;
   border: none;
   background: none;
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.85);
   font: inherit;
   font-size: 0.9em;
   text-shadow: inherit;

@@ -1,21 +1,24 @@
 .backup-reminder {
     position: absolute;
     top: 142px;
-    left: 40px;
+    left: 24px; /* the words line up with the title */
     z-index: 10;
-    max-width: 230px;
+    max-width: 262px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--glass-bg);
+    box-shadow: 0 0 0 1px var(--glass-border);
     display: flex;
     flex-wrap: wrap;
     gap: 6px 16px;
     font-size: 0.88em;
     line-height: 1.5;
-    text-shadow: var(--text-shadow);
     animation: fadeIn 0.5s ease-out;
 }
 
 .backup-reminder p {
     width: 100%;
-    color: var(--text-secondary);
+    color: rgba(255, 255, 255, 0.85);
 }
 
 .backup-reminder button {
@@ -38,6 +41,7 @@
 @media (max-width: 768px) {
     .backup-reminder {
         top: 122px;
-        left: 20px;
+        left: 8px;
+        padding: 10px 12px;
     }
 }
