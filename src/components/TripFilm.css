@@ -59,8 +59,10 @@
     top: 50%;
     max-width: 56vw;
     max-height: 86vh;
+    max-height: 86dvh;
     width: 56vw;
     height: 86vh;
+    height: 86dvh;
     object-fit: contain;
     transform: translate(-50%, -50%);
 }
@@ -344,7 +346,9 @@
         width: 100vw;
         max-width: 100vw;
         height: 58vh;
+        height: 58dvh;
         max-height: 58vh;
+        max-height: 58dvh;
     }
 
     .film-caption,
