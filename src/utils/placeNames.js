@@ -1,7 +1,9 @@
 import { splitName } from './locations';
 
 const NEARBY = 1; // degrees; a city's pin may be some way from the listed centre
-const OTHER_COUNTRY_NAMES = { usa: 'US', unitedstatesofamerica: 'US', uk: 'GB', england: 'GB', 美国: 'US', 中国香港: 'HK', 中国澳门: 'MO', 中国台湾: 'TW' };
+// The browser's own names differ: Apple's say 中国大陆 / China mainland
+const FIXED_NAMES = { CN: { zh: '中国', en: 'China' } };
+const OTHER_COUNTRY_NAMES = { china: 'CN', 中国: 'CN', chinamainland: 'CN', 中国大陆: 'CN', usa: 'US', unitedstatesofamerica: 'US', uk: 'GB', england: 'GB', 美国: 'US', 中国香港: 'HK', 中国澳门: 'MO', 中国台湾: 'TW' };
 
 const isChinese = text => /\p{Script=Han}/u.test(text);
 const toKey = text => text.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/(\p{Script=Han}{2})市$/u, '$1');
@@ -69,7 +71,9 @@ export function nearestCity({ lat, lng }, language, rows) {
 }
 
 const displayNames = {};
-const countryName = (code, language) => {
+/** A country in the interface language, or undefined for a code that is not one. */
+export const countryName = (code, language) => {
+    if (FIXED_NAMES[code]?.[language]) return FIXED_NAMES[code][language];
     displayNames[language] ??= new Intl.DisplayNames([language], { type: 'region', fallback: 'none' });
     return displayNames[language].of(code);
 };
