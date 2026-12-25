@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, ImagePlus, Loader2, MapPin, Plus, Route, Tag, X } from 'lucide-react';
+import { CalendarDays, ImagePlus, Landmark, Loader2, MapPin, Plus, Route, Tag, X } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTags } from '../contexts/TagContext';
 import { storage } from '../storage';
@@ -10,11 +10,14 @@ import { readPhotoInfo } from '../utils/photoInfo';
 import { needsSource, remapPhotos } from '../utils/story';
 import { tripOf } from '../utils/trips';
 import { DateFields, PlaceField } from './PlaceDateFields';
+import { landmarkFor } from './earth/landmarkModels';
+import LandmarkPicker from './LandmarkPicker';
 import SidePanel from './SidePanel';
 import StoryEditor from './StoryEditor';
 import TripPicker from './TripPicker';
 import './LocationForm.css';
 
+const FLAG_COLOR = '#ffb45e'; // as on the globe
 const DRAFT_DELAY = 600; // ms after the last change
 const PHONE = window.matchMedia('(max-width: 768px)');
 
@@ -26,6 +29,7 @@ function initialData(location) {
         description: location?.description || '', // Markdown
         tags: location?.tags || [],
         trip: tripOf(location),
+        landmark: location?.landmark || '', // empty for the one the place gets by itself
         photos: location?.photos || [], // image URLs
         isFromPhotos: false
     };
@@ -92,7 +96,7 @@ function WritingPanel({ location, trips, suggestedDate, heading, draftKey, initi
     const isPhone = usePhone();
     const [data, setData] = useState(initial);
     const [source, setSource] = useState(() => (needsSource(initial.description) ? initial.description : null));
-    const [open, setOpen] = useState(null); // 'date' | 'place' | 'trip' | 'tags' | 'photos'
+    const [open, setOpen] = useState(null); // 'date' | 'place' | 'trip' | 'tags' | 'landmark' | 'photos'
     const [isWriting, setIsWriting] = useState(Boolean(initial.title || initial.description));
     const [isFinding, setIsFinding] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -151,12 +155,16 @@ function WritingPanel({ location, trips, suggestedDate, heading, draftKey, initi
         return () => document.removeEventListener('visibilitychange', flush);
     }, []);
 
-    // The globe flies to the place as soon as it is known
-    const { place } = data;
+    // The globe flies to the place as soon as it is known, and shows the landmark chosen for it
+    const { place, tags: tagIds } = data;
+    const landmark = data.landmark || undefined;
+    const isChoosingLandmark = open === 'landmark';
     useEffect(() => {
         const isMoved = place && (place.lat !== location?.lat || place.lng !== location?.lng);
-        onPlaceChange?.(isMoved ? { ...place, id: 'draft', tags: [] } : null);
-    }, [place, location, onPlaceChange]);
+        const isShown = place && (isMoved || isChoosingLandmark || landmark !== (location?.landmark || undefined));
+        // An unmoved memory keeps its id, and with it its light on the globe
+        onPlaceChange?.(isShown ? { ...place, id: isMoved ? 'draft' : location.id, tags: tagIds, landmark } : null);
+    }, [place, landmark, tagIds, isChoosingLandmark, location, onPlaceChange]);
     useEffect(() => () => onPlaceChange?.(null), [onPlaceChange]);
 
     // Phones: keep the bar above the keyboard, which covers the page instead of shrinking it
@@ -247,7 +255,8 @@ function WritingPanel({ location, trips, suggestedDate, heading, draftKey, initi
                 ...content,
                 id: location?.id ?? `loc-${Date.now()}`,
                 title: content.title.trim(),
-                trip: content.trip?.trim() || undefined
+                trip: content.trip?.trim() || undefined,
+                landmark: content.landmark || undefined
             });
         } catch (saveError) {
             setError(saveError.message);
@@ -280,7 +289,7 @@ function WritingPanel({ location, trips, suggestedDate, heading, draftKey, initi
             ref={panelRef}
             title={title}
             onClose={close}
-            className={['writing-panel', isWriting && 'is-full', isDragging && 'is-dragging'].filter(Boolean).join(' ')}
+            className={['writing-panel', isWriting && !isChoosingLandmark && 'is-full', isDragging && 'is-dragging'].filter(Boolean).join(' ')}
             status={draftState && t(`locationForm.${draftState}`)}
             actions={(
                 <button type="button" className="submit-btn" onClick={save} disabled={isSubmitting}>
@@ -329,6 +338,12 @@ function WritingPanel({ location, trips, suggestedDate, heading, draftKey, initi
                     <Tag size={15} />
                     {chosenTags.map(tag => tagLabel(tag, t)).join('、') || t('locationForm.tags')}
                 </button>
+                {place && (
+                    <button type="button" className={landmark ? 'is-set' : ''} aria-expanded={isChoosingLandmark} onClick={() => toggle('landmark')}>
+                        <Landmark size={15} />
+                        {landmark ? t(`landmarks.${landmarkFor({ ...place, landmark }).id}`) : t('landmarks.title')}
+                    </button>
+                )}
                 {data.isFromPhotos && <small>{t('locationForm.fromPhotos')}</small>}
             </div>
 
@@ -371,6 +386,17 @@ function WritingPanel({ location, trips, suggestedDate, heading, draftKey, initi
                             </button>
                         );
                     })}
+                </div>
+            )}
+
+            {isChoosingLandmark && place && (
+                <div className="form-field">
+                    <LandmarkPicker
+                        value={data.landmark || ''}
+                        onChange={choice => change({ landmark: choice })}
+                        place={place}
+                        color={tags.find(tag => tag.id === tagIds[0])?.color || FLAG_COLOR}
+                    />
                 </div>
             )}
 
