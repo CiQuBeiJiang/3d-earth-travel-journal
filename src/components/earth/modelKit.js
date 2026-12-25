@@ -68,7 +68,13 @@ varying vec3 vColor;
 varying vec4 vLook;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+#ifdef HAS_PICTURE
+varying vec2 vUv;
+#endif
 void main() {
+  #ifdef HAS_PICTURE
+  vUv = uv;
+  #endif
   vColor = color;
   vLook = look;
   vec3 p = position;
@@ -93,12 +99,24 @@ varying vec3 vColor;
 varying vec4 vLook;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+#ifdef HAS_PICTURE
+uniform sampler2D picture;
+varying vec2 vUv;
+#endif
 
 vec3 filmic(vec3 x) {
   return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
 
 void main() {
+  vec3 baseColor = vColor;
+  #ifdef HAS_PICTURE
+  vec4 printed = texture2D(picture, vUv);
+  if (printed.a < 0.5) discard;
+  // Woven, slightly aged cloth: softer than the printed colours, to sit with ivory and gold
+  float grey = dot(printed.rgb, vec3(0.2126, 0.7152, 0.0722));
+  baseColor = mix(printed.rgb, vec3(1.0, 0.86, 0.66) * grey, 0.22) * 0.62;
+  #endif
   vec3 N = normalize(vNormalW) * (gl_FrontFacing ? 1.0 : -1.0);
   vec3 V = normalize(cameraPosition - vPosW);
   vec3 up = normalize(vPosW);
@@ -110,6 +128,9 @@ void main() {
   float lit = max(smoothstep(planetRadius * 0.96, planetRadius * 1.03, offAxis), step(0.0, along));
 
   float sun = max(dot(N, sunDirection), 0.0) * lit;
+  #ifdef HAS_PICTURE
+  sun = (0.42 + 0.58 * abs(dot(N, sunDirection))) * lit; // thin cloth lets light through
+  #endif
   vec3 sunlight = vec3(1.0, 0.95, 0.87) * 2.1;
   vec3 earthshine = vec3(0.16, 0.24, 0.38) * (0.5 - 0.5 * dot(N, up)) * (0.25 + 0.75 * lit);
   vec3 ambient = vec3(0.10, 0.12, 0.16) * fill + earthshine;
@@ -122,21 +143,25 @@ void main() {
   vec3 mirrored = mix(vec3(0.03, 0.035, 0.05), vec3(0.22, 0.38, 0.62), smoothstep(0.15, -0.5, dot(R, up)));
   float glint = pow(max(dot(N, H), 0.0), 60.0) * lit;
 
-  vec3 color = vColor * (sunlight * sun * (1.0 - 0.45 * shine) + ambient);
-  color += mix(vec3(1.0), vColor, 0.6) * shine * (mirrored * (0.6 + fresnel) * (0.3 + 0.7 * lit) + sunlight * glint * 1.6);
+  vec3 color = baseColor * (sunlight * sun * (1.0 - 0.45 * shine) + ambient);
+  color += mix(vec3(1.0), baseColor, 0.6) * shine * (mirrored * (0.6 + fresnel) * (0.3 + 0.7 * lit) + sunlight * glint * 1.6);
 
   float blink = vLook.z > 0.0 ? 0.12 + 0.88 * pow(0.5 + 0.5 * sin(time * 3.2 - vLook.z * 6.2832), 6.0) : 1.0;
-  color += vColor * vLook.y * blink;
+  color += baseColor * vLook.y * blink;
 
   gl_FragColor = vec4(filmic(color), 1.0);
   #include <colorspace_fragment>
 }
 `;
 
-/** One material shared by every model; the sun is the same one that lights the globe. */
-export function createModelMaterial({ sunDirection, planetRadius, time, fill = 1 }) {
+/**
+ * One material shared by every model; the sun is the same one that lights the globe.
+ * With a `picture` texture it is for cloth printed with that, which needs `uv` coordinates.
+ */
+export function createModelMaterial({ sunDirection, planetRadius, time, fill = 1, picture = null }) {
     return new THREE.ShaderMaterial({
-        uniforms: { sunDirection: { value: sunDirection }, planetRadius: { value: planetRadius }, time, fill: { value: fill } },
+        defines: picture ? { HAS_PICTURE: '' } : {},
+        uniforms: { picture: { value: picture }, sunDirection: { value: sunDirection }, planetRadius: { value: planetRadius }, time, fill: { value: fill } },
         vertexShader: modelVertex,
         fragmentShader: modelFragment,
         side: THREE.DoubleSide

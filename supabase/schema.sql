@@ -80,7 +80,8 @@ language sql stable security definer set search_path = '' as $$
                 'description', data -> 'description',
                 'photos', data -> 'photos',
                 'tags', data -> 'tags',
-                'trip', data -> 'trip'
+                'trip', data -> 'trip',
+                'landmark', data -> 'landmark'
             )) order by id)
             from public.memories
             where not deleted and id <> '$tags' and coalesce(data -> 'wish', 'false') in ('false', 'null')

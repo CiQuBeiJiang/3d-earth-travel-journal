@@ -1,0 +1,51 @@
+.landmark-picker {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+}
+
+.landmark-picker button {
+    min-width: 0;
+    padding: 6px 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.85em;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.landmark-picker button:hover {
+    background: var(--hover-bg);
+}
+
+.landmark-picker [aria-pressed='true'] {
+    border-color: var(--accent-color);
+    background: rgba(255, 194, 122, 0.08);
+    color: var(--accent-color);
+}
+
+.landmark-picture {
+    height: 96px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.landmark-picture img {
+    max-width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Until the picture is drawn */
+.landmark-picture i {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--hover-bg);
+}
