@@ -272,7 +272,7 @@ export const translations = {
         },
         landmarks: {
             title: 'Landmark',
-            'country-flag': 'National flag',
+            'country-flag': 'Local flag',
             'travel-flag': 'Plain flag',
             'snow-mountain': 'Snowy peak',
             'palm-island': 'Palm island',
@@ -625,7 +625,7 @@ export const translations = {
         },
         landmarks: {
             title: '地标',
-            'country-flag': '国旗',
+            'country-flag': '当地旗帜',
             'travel-flag': '小旗子',
             'snow-mountain': '雪山',
             'palm-island': '椰岛',
