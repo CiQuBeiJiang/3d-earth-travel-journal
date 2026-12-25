@@ -3,6 +3,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { contains, countryNear, loadBorders } from './countries';
+import { countryName } from '../../utils/placeNames';
 import './borders.css';
 
 const ALTITUDE = 0.002;
@@ -164,7 +165,6 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
     let outline = null;
     let current = null;
     let strength = 0;
-    let names = null;
     let language = null;
     let disposed = false;
 
@@ -175,7 +175,7 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
     let lastPick = 0;
     let lastSeconds = 0;
 
-    const nameOf = country => (country.code ? names.of(country.code) : country[language] || country.en);
+    const nameOf = country => (country.code && countryName(country.code, language)) || country[language] || country.en;
 
     const paintHighlight = country => {
         const [west, south, east, north] = country.bounds;
@@ -367,7 +367,6 @@ export function createBorders({ radius, container, highlight, visitedMap }) {
 
     function setLanguage(next) {
         language = next;
-        names = new Intl.DisplayNames([next], { type: 'region' });
         if (current) label.textContent = nameOf(current);
     }
 
