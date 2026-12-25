@@ -3,6 +3,7 @@ import { Eye, EyeOff, Search, Share2, SlidersHorizontal } from 'lucide-react';
 import BackupReminder, { SyncReminder } from './components/BackupReminder';
 import Earth from './components/Earth';
 import LocationDetails from './components/LocationDetails';
+import MusicButton from './components/MusicButton';
 import OnThisDay from './components/OnThisDay';
 import PhotoDrop from './components/PhotoDrop';
 import PlacePreview from './components/PlacePreview';
@@ -528,6 +529,7 @@ function MainApp() {
             <Search size={20} />
           </button>
         )}
+        {!isImmersive && <MusicButton />}
         <button
           type="button"
           className="icon-button"
